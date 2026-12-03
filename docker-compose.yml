@@ -1,0 +1,31 @@
+services:
+  db:
+    # PostgreSQL 16 with pgvector pre-installed (needed in Week 6 for RAG)
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: thittam
+      POSTGRES_PASSWORD: thittam
+      POSTGRES_DB: thittam
+    ports:
+      # Set DB_PORT in .env if 5432 is already used on your laptop (e.g. by a system Postgres)
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thittam"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://thittam:thittam@db:5432/thittam
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
