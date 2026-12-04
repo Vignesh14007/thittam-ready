@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="text-slate-600 mb-6">{{ t.tagline }}</p>
+
+<!-- Step 1: consent + 18+ -->
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
+  <h2 class="font-semibold text-emerald-700 mb-3">{{ t.step1 }}</h2>
+  <h3 class="font-medium mb-2">{{ t.consent_title }}</h3>
+  <ul class="list-disc pl-5 space-y-2 text-sm text-slate-700 mb-4">
+    {% for point in t.consent_points %}<li>{{ point }}</li>{% endfor %}
+  </ul>
+  <label class="flex items-start gap-3 py-2 cursor-pointer">
+    <input type="checkbox" id="agree" class="mt-1 h-5 w-5 accent-emerald-600">
+    <span>{{ t.agree }}</span>
+  </label>
+  <label class="flex items-start gap-3 py-2 cursor-pointer">
+    <input type="checkbox" id="adult" class="mt-1 h-5 w-5 accent-emerald-600">
+    <span>{{ t.adult }}</span>
+  </label>
+</section>
+
+<!-- Step 2: upload (locked until both boxes are ticked) -->
+<section id="step2" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5 opacity-50">
+  <h2 class="font-semibold text-emerald-700 mb-1">{{ t.step2 }}</h2>
+  <p class="text-sm text-slate-600 mb-4">{{ t.step2_hint }}</p>
+  <p id="locked-msg" class="text-sm text-amber-700 mb-3">{{ t.locked }}</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <!-- capture="environment" opens the back camera directly on phones -->
+    <label class="upload-btn block text-center rounded-xl bg-emerald-600 text-white font-medium py-3 px-4 cursor-not-allowed">
+      {{ t.take_photo }}
+      <input type="file" id="camera-input" accept="image/jpeg,image/png" capture="environment" class="sr-only" disabled>
+    </label>
+    <label class="upload-btn block text-center rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4 cursor-not-allowed">
+      {{ t.choose_files }}
+      <input type="file" id="files-input" accept="image/jpeg,image/png" multiple class="sr-only" disabled>
+    </label>
+  </div>
+</section>
+
+<!-- Step 3: result -->
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+  <h2 class="font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
+  <div id="result" class="text-sm text-slate-500" aria-live="polite">{{ t.result_placeholder }}</div>
+</section>
+
+<script>
+  // Upload stays locked until BOTH consent and 18+ are ticked.
+  const T = {{ {
+    "checking": t.checking, "masked": t.aadhaar_masked, "none": t.no_aadhaar,
+    "review": t.needs_review, "qr": t.qr_hidden,
+    "too_many": t.err_too_many, "bad_type": t.err_bad_type, "too_big": t.err_too_big,
+    "unreadable": t.err_unreadable, "generic": t.err_generic,
+  } | tojson }};
+  const MAX_FILES = 5;
+  const agree = document.getElementById("agree");
+  const adult = document.getElementById("adult");
+  const step2 = document.getElementById("step2");
+  const lockedMsg = document.getElementById("locked-msg");
+  const inputs = [document.getElementById("camera-input"), document.getElementById("files-input")];
+  const result = document.getElementById("result");
+
+  function update() {
+    const ok = agree.checked && adult.checked;
+    inputs.forEach((el) => { el.disabled = !ok; if (!ok) el.value = ""; });
+    document.querySelectorAll(".upload-btn").forEach((el) => {
+      el.classList.toggle("cursor-not-allowed", !ok);
+      el.classList.toggle("cursor-pointer", ok);
+    });
+    step2.classList.toggle("opacity-50", !ok);
+    lockedMsg.hidden = ok;
+  }
+
+  function showMessage(text, isError) {
+    result.replaceChildren();
+    const p = document.createElement("p");
+    p.textContent = text;
+    p.className = isError ? "text-red-700" : "text-slate-600";
+    result.appendChild(p);
+  }
+
+  function showResults(results) {
+    result.replaceChildren();
+    results.forEach((r, i) => {
+      const card = document.createElement("figure");
+      card.className = "mb-4";
+      const cap = document.createElement("figcaption");
+      if (r.needs_review) {
+        // Fail closed: the server did not send this image back. Ask for a clearer photo.
+        cap.textContent = (results.length > 1 ? (i + 1) + ". " : "") + T.review;
+        cap.className = "rounded-lg bg-amber-50 border border-amber-300 text-amber-800 p-3 font-medium";
+        card.append(cap);
+      } else {
+        const img = document.createElement("img");
+        img.src = "data:" + r.mime + ";base64," + r.image;
+        img.alt = "";
+        img.className = "w-full rounded-lg border border-slate-200";
+        const lines = [r.count ? T.masked.replace("{n}", r.count) : T.none];
+        if (r.qr_codes) lines.push(T.qr);
+        cap.textContent = lines.join(" · ");
+        cap.className = "mt-2 font-medium " + (r.count ? "text-emerald-700" : "text-slate-600");
+        card.append(img, cap);
+      }
+      result.appendChild(card);
+    });
+  }
+
+  async function upload(fileList) {
+    if (!fileList.length) return;
+    if (fileList.length > MAX_FILES) return showMessage(T.too_many, true);
+    const form = new FormData();
+    form.append("consent", agree.checked ? "yes" : "no");
+    form.append("adult", adult.checked ? "yes" : "no");
+    Array.from(fileList).forEach((f) => form.append("files", f));
+    showMessage(T.checking, false);
+    inputs.forEach((el) => (el.disabled = true));
+    try {
+      const res = await fetch("/api/mask", { method: "POST", body: form });
+      const body = await res.json();
+      if (res.ok) return showResults(body.results);
+      const d = body.detail || {};
+      const msg = T[d.code] || T.generic;
+      showMessage(msg.replace("{i}", d.index ?? ""), true);
+    } catch (e) {
+      showMessage(T.generic, true);
+    } finally {
+      inputs.forEach((el) => (el.value = ""));  // forget the selected files
+      update();
+    }
+  }
+
+  agree.addEventListener("change", update);
+  adult.addEventListener("change", update);
+  inputs.forEach((el) => el.addEventListener("change", () => upload(el.files)));
+  update();
+</script>
+{% endblock %}

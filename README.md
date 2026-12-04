@@ -506,11 +506,16 @@ python eval/run_eval.py
 
 ## 13. Roadmap
 
+**Main channel: the website, "check and forget".** No login and no account. Uploads are processed in
+memory and deleted after the check, and nothing personal is stored. Telegram bot code is kept but switched
+off (`ENABLE_TELEGRAM=false`) until v2.
+
 | Week | Milestone | Status |
 |---|---|---|
-| 1 | Repo setup, FastAPI + Telegram bot, consent flow, DB schema | ✅ code ready (16 tests passing) |
-| 2 | Aadhaar masking + PII filter (images + text) | ⬜ |
-| 3 | OCR on masked images (Mistral OCR vs Sarvam Tamil test) + field extraction | ⬜ |
+| 1 | Repo setup, FastAPI, consent flow, DB schema (+ Telegram bot code, now off) | ✅ code ready |
+| 1b | Website: mobile-first page (Tamil/English), consent + 18+ gate, upload UI, privacy policy | ✅ UI ready (upload not wired yet) |
+| 2 | Aadhaar masking (Verhoeff check, in-memory Tesseract + OpenCV) + PII filter | 🟡 masking done, PII filter next |
+| 3 | Local Tesseract (`eng+tam`) + template/regex extraction; Mistral OCR fallback on masked images | ⬜ |
 | 4 | Tamil name normalizer + cross-document matching | ⬜ |
 | 5 | Rule engine + 3 scheme rule files from official G.O.s | ⬜ |
 | 6 | RAG over G.O. PDFs with page citations + Gemini explanations | ⬜ |
@@ -518,6 +523,7 @@ python eval/run_eval.py
 | 8 | Evaluation on 50 test cases, Docker, deploy, pilot with real students | ⬜ |
 
 ### Future (v2+)
+- Telegram bot channel (code already in `app/bot/`; turn on with `ENABLE_TELEGRAM=true`)
 - WhatsApp channel
 - Tamil voice in/out (Sarvam)
 - Parent-consent flow for school students (under 18)

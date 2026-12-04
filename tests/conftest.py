@@ -4,6 +4,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["SECRET_SALT"] = "test-salt"
 os.environ["TELEGRAM_BOT_TOKEN"] = "123:TEST"
+os.environ["ENABLE_TELEGRAM"] = "false"  # never start a real bot in tests, whatever .env says
 
 import pytest
 from sqlalchemy import create_engine

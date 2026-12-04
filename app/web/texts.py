@@ -1,0 +1,140 @@
+"""Website texts in English and Tamil. Both languages must have the same keys (a test checks this)."""
+
+LANGS = ("en", "ta")
+
+TEXTS: dict[str, dict] = {
+    "en": {
+        "html_lang": "en",
+        "other_lang": "ta",
+        "other_lang_label": "தமிழ்",
+        "title": "Thittam Ready: check your documents before you apply",
+        "tagline": "Check your scholarship documents before you apply. Free. No login.",
+        "step1": "Step 1: Read and agree",
+        "consent_title": "Before you upload",
+        "consent_points": [
+            "Your document photos are read in our server's memory and deleted right after the check.",
+            "The first 8 digits of any Aadhaar number are blacked out on our server before anything else happens.",
+            "We do not store your name, Aadhaar number or document images. There is no account or login.",
+            "If our own text reader can't read a document, the masked image (Aadhaar hidden) may be sent to "
+            "Mistral OCR (France) to read it.",
+            "The explanation of your result is written by Google Gemini using only anonymous results "
+            "(like \"name matches: no\"), never your name or documents.",
+            "This is a student project, not a government service. Always confirm with the official portal.",
+        ],
+        "agree": "I have read this and I agree.",
+        "adult": "I am 18 years old or older.",
+        "step2": "Step 2: Add your document photos",
+        "step2_hint": "Aadhaar, community certificate, income certificate, marksheet. Up to 5 photos "
+                      "(JPG/PNG, max 5 MB each). Photos must be clear and well lit.",
+        "locked": "Tick both boxes above to continue.",
+        "take_photo": "📷 Take a photo",
+        "choose_files": "🖼️ Choose from gallery",
+        "step3": "Step 3: Your result",
+        "result_placeholder": "Your readiness report will appear here.",
+        "checking": "Checking… ⏳",
+        "aadhaar_masked": "Aadhaar masked ✅ ({n} found)",
+        "no_aadhaar": "No Aadhaar number found",
+        "qr_hidden": "QR code hidden ✅",
+        "needs_review": "⚠️ We couldn't hide the Aadhaar number automatically. Please retake a clearer photo.",
+        "err_too_many": "Please choose at most 5 photos.",
+        "err_bad_type": "Photo {i} is not a JPG or PNG image. Please choose a JPG or PNG photo.",
+        "err_too_big": "Photo {i} is bigger than 5 MB. Please choose a smaller photo.",
+        "err_unreadable": "Photo {i} could not be read. Please try a clear, well-lit photo.",
+        "err_generic": "😕 Sorry, something went wrong. Please try again.",
+        "footer_note": "Student project, not a government service.",
+        "grievance": "Grievance contact",
+        "privacy_link": "Privacy policy",
+        "privacy_title": "Privacy policy",
+        "privacy_updated": "Last updated: 4 December 2026",
+        "privacy_sections": [
+            ("Who we are", "Thittam Ready is a free student project from Tamil Nadu. It is not a government "
+             "service and is not linked to any government department."),
+            ("What we collect", "Only the document photos you choose to upload, for one check. You don't create "
+             "an account, and we don't ask for your phone number or email."),
+            ("How we use it", "We read your documents to find problems (name or date of birth mismatch, missing "
+             "or expired certificates) and to check scheme eligibility. Nothing else."),
+            ("What we keep", "Nothing personal. Photos are processed in memory and deleted as soon as the check "
+             "finishes. We never store Aadhaar numbers, names or document images. Our hosting provider may "
+             "keep standard technical logs (like IP addresses) for a short time for security."),
+            ("Aadhaar", "The first 8 digits of any Aadhaar number are blacked out on our own server before "
+             "any other step. The full number never leaves our server."),
+            ("Other services", "If our own text reader can't read a document, the masked image may be sent to "
+             "Mistral OCR (France). Google Gemini only receives scheme rules and anonymous results, never "
+             "your name or documents."),
+            ("Age", "This service is for people aged 18 and above."),
+            ("Your rights", "Under India's Digital Personal Data Protection Act 2023 you can withdraw consent "
+             "at any time: just close the page. Because we keep nothing, there is nothing left to delete."),
+        ],
+        "back": "← Back to the check",
+    },
+    "ta": {
+        "html_lang": "ta",
+        "other_lang": "en",
+        "other_lang_label": "English",
+        "title": "திட்டம் Ready: விண்ணப்பிக்கும் முன் உங்கள் ஆவணங்களைச் சரிபாருங்கள்",
+        "tagline": "உதவித்தொகைக்கு விண்ணப்பிக்கும் முன் உங்கள் ஆவணங்களைச் சரிபாருங்கள். இலவசம். உள்நுழைவு தேவையில்லை.",
+        "step1": "படி 1: படித்து ஒப்புக்கொள்ளுங்கள்",
+        "consent_title": "பதிவேற்றும் முன்",
+        "consent_points": [
+            "உங்கள் ஆவணப் புகைப்படங்கள் எங்கள் சர்வரின் நினைவகத்தில் படிக்கப்பட்டு, சரிபார்ப்பு முடிந்தவுடன் நீக்கப்படும்.",
+            "வேறு எதுவும் செய்வதற்கு முன், ஆதார் எண்ணின் முதல் 8 இலக்கங்கள் எங்கள் சர்வரிலேயே மறைக்கப்படும்.",
+            "உங்கள் பெயர், ஆதார் எண், ஆவணப் படங்கள் எதையும் நாங்கள் சேமிப்பதில்லை. கணக்கு அல்லது உள்நுழைவு இல்லை.",
+            "எங்கள் சொந்த உரை வாசிப்பான் ஒரு ஆவணத்தைப் படிக்க முடியாவிட்டால், மறைக்கப்பட்ட படம் (ஆதார் மறைக்கப்பட்டது) "
+            "Mistral OCR (பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம்.",
+            "உங்கள் முடிவின் விளக்கத்தை Google Gemini எழுதும்; அதற்கு அடையாளமற்ற முடிவுகள் மட்டுமே "
+            "(\"பெயர் பொருந்துகிறதா: இல்லை\" போன்றவை) அனுப்பப்படும். உங்கள் பெயரோ ஆவணங்களோ அனுப்பப்படாது.",
+            "இது ஒரு மாணவர் திட்டம், அரசு சேவை அல்ல. அதிகாரப்பூர்வ இணையதளத்தில் எப்போதும் உறுதிசெய்யுங்கள்.",
+        ],
+        "agree": "இதைப் படித்தேன், ஒப்புக்கொள்கிறேன்.",
+        "adult": "எனக்கு 18 வயது அல்லது அதற்கு மேல்.",
+        "step2": "படி 2: உங்கள் ஆவணப் புகைப்படங்களைச் சேர்க்கவும்",
+        "step2_hint": "ஆதார், சாதிச் சான்றிதழ், வருமானச் சான்றிதழ், மதிப்பெண் பட்டியல். அதிகபட்சம் 5 புகைப்படங்கள் "
+                      "(JPG/PNG, ஒவ்வொன்றும் அதிகபட்சம் 5 MB). புகைப்படங்கள் தெளிவாகவும் நல்ல வெளிச்சத்திலும் இருக்க வேண்டும்.",
+        "locked": "தொடர, மேலே உள்ள இரண்டு பெட்டிகளையும் டிக் செய்யவும்.",
+        "take_photo": "📷 புகைப்படம் எடு",
+        "choose_files": "🖼️ கேலரியிலிருந்து தேர்ந்தெடு",
+        "step3": "படி 3: உங்கள் முடிவு",
+        "result_placeholder": "உங்கள் தயார்நிலை அறிக்கை இங்கே தோன்றும்.",
+        "checking": "சரிபார்க்கிறோம்… ⏳",
+        "aadhaar_masked": "ஆதார் எண் மறைக்கப்பட்டது ✅ ({n} கண்டறியப்பட்டது)",
+        "no_aadhaar": "ஆதார் எண் எதுவும் கண்டறியப்படவில்லை",
+        "qr_hidden": "QR குறியீடு மறைக்கப்பட்டது ✅",
+        "needs_review": "⚠️ ஆதார் எண்ணைத் தானாக மறைக்க முடியவில்லை. தயவுசெய்து இன்னும் தெளிவான புகைப்படம் எடுத்து மீண்டும் அனுப்பவும்.",
+        "err_too_many": "அதிகபட்சம் 5 புகைப்படங்களைத் தேர்ந்தெடுக்கவும்.",
+        "err_bad_type": "புகைப்படம் {i} JPG அல்லது PNG படம் அல்ல. JPG அல்லது PNG புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.",
+        "err_too_big": "புகைப்படம் {i} 5 MB-க்கு மேல் உள்ளது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.",
+        "err_unreadable": "புகைப்படம் {i}-ஐப் படிக்க முடியவில்லை. தெளிவான, நல்ல வெளிச்சத்தில் எடுத்த புகைப்படத்தை முயலவும்.",
+        "err_generic": "😕 மன்னிக்கவும், ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.",
+        "footer_note": "மாணவர் திட்டம், அரசு சேவை அல்ல.",
+        "grievance": "புகார் தொடர்பு",
+        "privacy_link": "தனியுரிமைக் கொள்கை",
+        "privacy_title": "தனியுரிமைக் கொள்கை",
+        "privacy_updated": "கடைசியாகப் புதுப்பிக்கப்பட்டது: 4 டிசம்பர் 2026",
+        "privacy_sections": [
+            ("நாங்கள் யார்", "திட்டம் Ready என்பது தமிழ்நாட்டைச் சேர்ந்த ஒரு இலவச மாணவர் திட்டம். இது அரசு சேவை அல்ல; "
+             "எந்த அரசுத் துறையுடனும் தொடர்புடையது அல்ல."),
+            ("நாங்கள் பெறுவது", "ஒரு சரிபார்ப்புக்காக நீங்கள் பதிவேற்றும் ஆவணப் புகைப்படங்கள் மட்டுமே. கணக்கு உருவாக்கத் "
+             "தேவையில்லை; உங்கள் தொலைபேசி எண்ணோ மின்னஞ்சலோ கேட்பதில்லை."),
+            ("எதற்காகப் பயன்படுத்துகிறோம்", "பிரச்சினைகளைக் கண்டறிய (பெயர் அல்லது பிறந்த தேதி பொருந்தாமை, இல்லாத அல்லது "
+             "காலாவதியான சான்றிதழ்கள்) மற்றும் திட்டத் தகுதியைச் சரிபார்க்க மட்டுமே."),
+            ("நாங்கள் வைத்திருப்பது", "தனிப்பட்ட எதுவும் இல்லை. புகைப்படங்கள் நினைவகத்தில் செயலாக்கப்பட்டு, சரிபார்ப்பு "
+             "முடிந்தவுடன் நீக்கப்படும். ஆதார் எண், பெயர், ஆவணப் படங்களை நாங்கள் ஒருபோதும் சேமிப்பதில்லை. பாதுகாப்புக்காக "
+             "எங்கள் ஹோஸ்டிங் நிறுவனம் சாதாரண தொழில்நுட்பப் பதிவுகளை (IP முகவரி போன்றவை) சிறிது காலம் வைத்திருக்கலாம்."),
+            ("ஆதார்", "வேறு எந்தப் படிக்கும் முன், ஆதார் எண்ணின் முதல் 8 இலக்கங்கள் எங்கள் சொந்த சர்வரிலேயே மறைக்கப்படும். "
+             "முழு எண் எங்கள் சர்வரை விட்டு வெளியே செல்லாது."),
+            ("பிற சேவைகள்", "எங்கள் சொந்த உரை வாசிப்பான் ஒரு ஆவணத்தைப் படிக்க முடியாவிட்டால், மறைக்கப்பட்ட படம் Mistral OCR "
+             "(பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம். Google Gemini-க்குத் திட்ட விதிகளும் அடையாளமற்ற முடிவுகளும் மட்டுமே "
+             "அனுப்பப்படும்; உங்கள் பெயரோ ஆவணங்களோ அனுப்பப்படாது."),
+            ("வயது", "இந்தச் சேவை 18 வயது மற்றும் அதற்கு மேற்பட்டவர்களுக்கு மட்டுமே."),
+            ("உங்கள் உரிமைகள்", "இந்தியாவின் டிஜிட்டல் தனிப்பட்ட தரவுப் பாதுகாப்புச் சட்டம் 2023-இன் கீழ், எப்போது "
+             "வேண்டுமானாலும் உங்கள் ஒப்புதலைத் திரும்பப் பெறலாம்: பக்கத்தை மூடினால் போதும். நாங்கள் எதையும் "
+             "வைத்திருக்காததால், நீக்க வேண்டியது எதுவும் இல்லை."),
+        ],
+        "back": "← சரிபார்ப்புக்குத் திரும்பு",
+    },
+}
+
+
+def get_texts(lang: str | None) -> dict:
+    """Texts for `lang`; anything unknown falls back to English."""
+    return TEXTS[lang] if lang in LANGS else TEXTS["en"]
