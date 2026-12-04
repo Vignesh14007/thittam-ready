@@ -39,6 +39,11 @@ All rule values (income limits, validity) must come from the latest official G.O
    Mistral OCR, Gemini or any other cloud service (Phase 2+ must check this flag first). Masking also fails
    closed: every 4-4-4 / 12-digit group is masked even if its Verhoeff checksum fails ("possible" vs
    "confirmed" is only a label), 16-digit VIDs lose their first 12 digits, and QR codes are fully blacked out.
+6. **Aadhaar-type images NEVER go to any cloud service, even masked.** The cloud OCR fallback only gets
+   masked community/income/marksheet images with `needs_review=false`. Fail closed: `unknown` documents and
+   any page with an Aadhaar word (Aadhaar / ஆதார் / UIDAI / Government of India) are never sent either.
+7. **OCR runs once per image.** `mask_image` does the only Tesseract run; its text lines (Aadhaar numbers
+   already replaced by `XXXX`) are reused for doc-type detection and field extraction, then dropped.
 
 ## AI provider decision (final, 4 Dec 2026)
 Rule: **zero cost**. Every tool below is free or a free tier.
@@ -84,7 +89,20 @@ Docker Compose, Render free (deploy) + Neon free Postgres (pgvector) + UptimeRob
 - `app/db/models.py`: users, schemes, scheme_rules, checks, check_items, reminders, audit_log
 - `app/db/users.py`: create, consent, age, delete (keeps anonymous audit row), purge inactive
 - `app/purge.py`: daily cleanup (`python -m app.purge`)
-- `tests/`: 89 tests, run on SQLite (`pytest`); all passing. Image tests need the `tesseract` binary (skipped if missing)
+- Phase 2 (document reading, started 4 Dec 2026):
+  - `app/extract/doctype.py`: weighted EN + TA keywords → `aadhaar | community | income | marksheet | unknown`
+    (a tie goes to `aadhaar`, so it is never sent to the cloud)
+  - `app/extract/fields.py`: regex templates per type; each field is `{value, confidence, source}`; dates →
+    `YYYY-MM-DD`, income → int. Aadhaar gives only name/dob/gender (never the number)
+  - `app/extract/pipeline.py`: `read_document(bytes)` = mask (one OCR) → doc type → fields → drop OCR text
+  - `app/extract/cloud_ocr.py`: Mistral OCR fallback, OFF by default (`ENABLE_CLOUD_OCR` + `MISTRAL_API_KEY`);
+    `LOW_CONFIDENCE = 0.6` is a placeholder until the Tamil OCR test. Always mocked in tests
+  - `POST /api/extract`: same upload checks as `/api/mask`; returns mask info + `doc_type` + `fields`. The page
+    shows an editable "Please check these details" form (human-in-the-loop); edits stay in the browser
+  - `mask_image` now OCRs a grey copy taken *before* the QR blackout (the QR detector sometimes boxes text)
+  - `eval/generate_fakes.py` → 24 fake docs + `answers.json` in `eval/test_cases/`;
+    `python -m eval.run_extract_eval` prints accuracy (4 Dec 2026: doc type 100%, fields 98.6% on the fakes)
+- `tests/`: 206 tests, run on SQLite (`pytest`); all passing. Image tests need the `tesseract` binary (skipped if missing)
 - Local dev: project lives in `~/PROJECTS/thittam-ready`. System Postgres already uses 5432 on V's laptop,
   so local `.env` sets `DB_PORT=5433` and `DATABASE_URL=...@localhost:5433/thittam` (compose reads `DB_PORT`)
 
@@ -102,3 +120,4 @@ Docker Compose, Render free (deploy) + Neon free Postgres (pgvector) + UptimeRob
 - Run `pytest` after every change; add tests for new logic.
 - Never commit `.env` or any real personal document; test only with synthetic/fake documents.
 - Never send personal data to Gemini free tier.
+- Never add "Co-Authored-By", "Claude-Session" or "Generated with Claude Code" lines to commit messages or PRs.
