@@ -10,7 +10,7 @@ sent to any cloud service. Only the last 4 digits stay visible (UIDAI masked for
 """
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 import cv2
@@ -98,6 +98,13 @@ _CONFUSABLE = str.maketrans({"O": "0", "o": "0", "D": "0", "I": "1", "l": "1", "
 
 
 @dataclass
+class OcrLine:
+    """One line of text Tesseract read, with Aadhaar numbers already masked (mask_text)."""
+    text: str
+    conf: float  # 0-1: Tesseract's average word confidence for this line
+
+
+@dataclass
 class MaskResult:
     image: bytes | None  # masked JPEG; None when needs_review (fail closed: never send it anywhere)
     confirmed: int = 0  # 12-digit groups with a valid Verhoeff checksum
@@ -105,6 +112,9 @@ class MaskResult:
     vids: int = 0  # 16-digit Virtual IDs (first 12 digits hidden)
     qr_codes: int = 0  # QR codes blacked out completely
     needs_review: bool = False  # looks like an Aadhaar document, but no number could be masked
+    # Rule: OCR runs ONCE per image. These lines are reused for field extraction (app/extract).
+    # Aadhaar numbers/VIDs are already replaced by XXXX. Kept in memory only; never stored or logged.
+    ocr_lines: list[OcrLine] = field(default_factory=list)
 
     @property
     def numbers(self) -> int:
@@ -166,6 +176,27 @@ def _boxes_to_hide(words: list[dict], hide: int) -> list[tuple[int, int, int, in
     return boxes
 
 
+def mentions_aadhaar(text: str) -> bool:
+    """True if the text has any Aadhaar-like word (English, Tamil or Hindi). Used to fail closed."""
+    return bool(_KEYWORDS_RE.search(unicodedata.normalize("NFC", text).lower()))
+
+
+def _ocr_lines(data: dict) -> list[OcrLine]:
+    """Tesseract words -> lines of text in reading order, each with its average confidence."""
+    lines: dict[tuple, list[tuple[str, float]]] = {}
+    for i, raw in enumerate(data["text"]):
+        word = raw.strip()
+        if not word:
+            continue
+        key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+        lines.setdefault(key, []).append((word, max(float(data["conf"][i]), 0.0)))
+    out = []
+    for words in lines.values():
+        text = unicodedata.normalize("NFC", " ".join(w for w, _ in words))
+        out.append(OcrLine(text=mask_text(text), conf=sum(c for _, c in words) / len(words) / 100))
+    return out
+
+
 def _black_out(img: np.ndarray, x: int, y: int, w: int, h: int, pad: int) -> None:
     cv2.rectangle(img, (x - pad, y - pad), (x + w + pad, y + h + pad), (0, 0, 0), thickness=-1)
 
@@ -195,14 +226,17 @@ def mask_image(image_bytes: bytes) -> MaskResult:
     img = _shrink(img)
     result = MaskResult(image=None)
 
-    # 1. QR codes first, on the untouched image.
+    # 1. Grey copy for OCR, taken BEFORE any blackout: the QR detector sometimes mistakes a block of
+    #    text for a QR code, and OCR must still be able to read that text (name, DOB) for extraction.
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    # 2. QR codes first, on the untouched image.
     result.qr_codes = _black_out_qr_codes(img)
 
-    # 2. OCR the words and their positions.
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    # 3. OCR the words and their positions. This is the ONLY OCR run for this image.
     data = pytesseract.image_to_data(gray, lang=_ocr_langs(), output_type=pytesseract.Output.DICT)
 
-    # 3. In each line, find runs of 1-4 number words that make 16 digits (VID) or 12 (Aadhaar).
+    # 4. In each line, find runs of 1-4 number words that make 16 digits (VID) or 12 (Aadhaar).
     for words in _digit_words(data):
         i = 0
         while i < len(words):
@@ -224,9 +258,12 @@ def mask_image(image_bytes: bytes) -> MaskResult:
             else:
                 i += 1
 
-    # 4. Fail closed: Aadhaar words but no number masked -> don't return the image at all.
-    text = unicodedata.normalize("NFC", " ".join(data["text"])).lower()
-    if result.numbers == 0 and _KEYWORDS_RE.search(text):
+    # 5. Keep the text lines (numbers masked) so extraction can reuse this one OCR run.
+    result.ocr_lines = _ocr_lines(data)
+    del data
+
+    # 6. Fail closed: Aadhaar words but no number masked -> don't return the image at all.
+    if result.numbers == 0 and mentions_aadhaar(" ".join(line.text for line in result.ocr_lines)):
         result.needs_review = True
         return result
 

@@ -11,7 +11,9 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
 from app.config import get_settings
-from app.privacy.aadhaar_mask import mask_image
+from app.extract.cloud_ocr import improve_with_cloud
+from app.extract.pipeline import read_document
+from app.privacy.aadhaar_mask import MaskResult, mask_image
 from app.web.texts import get_texts
 
 router = APIRouter()
@@ -57,10 +59,8 @@ def _image_type(data: bytes) -> str | None:
     return next((mime for magic, mime in _MAGIC.items() if data.startswith(magic)), None)
 
 
-# max_body_size: FastAPI also stops reading if the body grows past the limit while arriving.
-@router.post("/api/mask", max_body_size=MAX_BODY_BYTES)
-async def api_mask(request: Request) -> dict:
-    """Mask Aadhaar numbers in up to 5 JPG/PNG photos. Everything stays in memory; nothing is saved."""
+async def _read_images(request: Request) -> list[bytes]:
+    """Check the upload and return the image bytes (in memory). Raises HTTPException on any problem."""
     # 1. Refuse oversized requests before reading them.
     length = request.headers.get("content-length")
     if length is None or not length.isdigit():
@@ -87,6 +87,28 @@ async def api_mask(request: Request) -> dict:
             if _image_type(data) is None:
                 raise _error(415, "bad_type", i)
             images.append(data)
+    return images
+
+
+def _mask_info(res: MaskResult) -> dict:
+    return {
+        "count": res.numbers,
+        "confirmed": res.confirmed,
+        "possible": res.possible,
+        "vids": res.vids,
+        "qr_codes": res.qr_codes,
+        "needs_review": res.needs_review,
+        # Fail closed: a needs_review image never leaves the server (res.image is None).
+        "image": base64.b64encode(res.image).decode() if res.image else None,
+        "mime": "image/jpeg",
+    }
+
+
+# max_body_size: FastAPI also stops reading if the body grows past the limit while arriving.
+@router.post("/api/mask", max_body_size=MAX_BODY_BYTES)
+async def api_mask(request: Request) -> dict:
+    """Mask Aadhaar numbers in up to 5 JPG/PNG photos. Everything stays in memory; nothing is saved."""
+    images = await _read_images(request)
 
     # 4. Mask each image in a worker thread (OCR is slow and would block other users).
     results = []
@@ -97,17 +119,8 @@ async def api_mask(request: Request) -> dict:
                     res = await asyncio.to_thread(mask_image, data)
                 except ValueError:
                     raise _error(422, "unreadable", i)
-            results.append({
-                "count": res.numbers,
-                "confirmed": res.confirmed,
-                "possible": res.possible,
-                "vids": res.vids,
-                "qr_codes": res.qr_codes,
-                "needs_review": res.needs_review,
-                # Fail closed: a needs_review image never leaves the server (res.image is None).
-                "image": base64.b64encode(res.image).decode() if res.image else None,
-                "mime": "image/jpeg",
-            })
+            res.ocr_lines = []  # this endpoint doesn't use the text: drop it
+            results.append(_mask_info(res))
             del res
     finally:
         images.clear()  # drop the originals as soon as we're done
@@ -115,4 +128,33 @@ async def api_mask(request: Request) -> dict:
     # Log only numbers, never image data or text read from the images.
     logger.info("mask: %d image(s), %d number(s) masked, %d need review", len(results),
                 sum(r["count"] for r in results), sum(r["needs_review"] for r in results))
+    return {"results": results}
+
+
+@router.post("/api/extract", max_body_size=MAX_BODY_BYTES)
+async def api_extract(request: Request) -> dict:
+    """Mask + read up to 5 photos: document type and fields for each. Nothing is saved.
+
+    OCR runs once per image (inside mask_image); the same text is used for the fields.
+    The user checks and fixes the fields on the page (human-in-the-loop).
+    """
+    images = await _read_images(request)
+    results = []
+    try:
+        for i, data in enumerate(images, start=1):
+            async with _ocr_slots:
+                try:
+                    doc = await asyncio.to_thread(read_document, data)
+                except ValueError:
+                    raise _error(422, "unreadable", i)
+            await improve_with_cloud(doc)  # does nothing unless every cloud rule allows it
+            results.append({**_mask_info(doc.mask), "doc_type": doc.doc_type, "fields": doc.fields,
+                            "confidence": round(doc.confidence, 2)})
+            del doc
+    finally:
+        images.clear()
+
+    # Log only counts and document types, never names, numbers or any text read from the images.
+    logger.info("extract: %d image(s), types=%s, %d need review", len(results),
+                ",".join(r["doc_type"] for r in results), sum(r["needs_review"] for r in results))
     return {"results": results}

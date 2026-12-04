@@ -5,6 +5,8 @@ os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["SECRET_SALT"] = "test-salt"
 os.environ["TELEGRAM_BOT_TOKEN"] = "123:TEST"
 os.environ["ENABLE_TELEGRAM"] = "false"  # never start a real bot in tests, whatever .env says
+os.environ["ENABLE_CLOUD_OCR"] = "false"  # never call the real Mistral API in tests
+os.environ["MISTRAL_API_KEY"] = ""
 
 import pytest
 from sqlalchemy import create_engine

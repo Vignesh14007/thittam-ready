@@ -15,8 +15,8 @@ TEXTS: dict[str, dict] = {
             "Your document photos are read in our server's memory and deleted right after the check.",
             "The first 8 digits of any Aadhaar number are blacked out on our server before anything else happens.",
             "We do not store your name, Aadhaar number or document images. There is no account or login.",
-            "If our own text reader can't read a document, the masked image (Aadhaar hidden) may be sent to "
-            "Mistral OCR (France) to read it.",
+            "If our own text reader can't read a certificate or marksheet, its masked image may be sent to "
+            "Mistral OCR (France) to read it. Aadhaar cards are never sent to any outside service.",
             "The explanation of your result is written by Google Gemini using only anonymous results "
             "(like \"name matches: no\"), never your name or documents.",
             "This is a student project, not a government service. Always confirm with the official portal.",
@@ -41,6 +41,22 @@ TEXTS: dict[str, dict] = {
         "err_too_big": "Photo {i} is bigger than 5 MB. Please choose a smaller photo.",
         "err_unreadable": "Photo {i} could not be read. Please try a clear, well-lit photo.",
         "err_generic": "😕 Sorry, something went wrong. Please try again.",
+        "check_details": "Please check these details",
+        "check_hint": "We read these from your photo. Computers make mistakes: fix anything that is wrong.",
+        "doc_types": {"aadhaar": "Aadhaar card", "community": "Community certificate",
+                      "income": "Income certificate", "marksheet": "SSLC marksheet",
+                      "unknown": "Unknown document"},
+        "unknown_doc": "We couldn't tell what this document is. Please upload an Aadhaar card, community "
+                       "certificate, income certificate or SSLC marksheet.",
+        "field_labels": {"name": "Name", "parent_name": "Father's / mother's name", "dob": "Date of birth",
+                         "gender": "Gender", "community": "Community", "annual_income": "Annual income (₹)",
+                         "issue_date": "Date of issue"},
+        "genders": {"male": "Male", "female": "Female", "transgender": "Transgender"},
+        "communities": {"BC": "BC", "MBC": "MBC", "DNC": "DNC", "SC": "SC", "ST": "ST", "OC": "OC"},
+        "choose": "Choose…",
+        "low_conf": "Please check",
+        "confirm": "These details are correct",
+        "confirmed": "✅ Thank you. Details kept on this page only (not saved anywhere).",
         "footer_note": "Student project, not a government service.",
         "grievance": "Grievance contact",
         "privacy_link": "Privacy policy",
@@ -58,8 +74,8 @@ TEXTS: dict[str, dict] = {
              "keep standard technical logs (like IP addresses) for a short time for security."),
             ("Aadhaar", "The first 8 digits of any Aadhaar number are blacked out on our own server before "
              "any other step. The full number never leaves our server."),
-            ("Other services", "If our own text reader can't read a document, the masked image may be sent to "
-             "Mistral OCR (France). Google Gemini only receives scheme rules and anonymous results, never "
+            ("Other services", "If our own text reader can't read a certificate or marksheet, its masked image "
+             "may be sent to Mistral OCR (France). Aadhaar cards are never sent to any outside service. Google Gemini only receives scheme rules and anonymous results, never "
              "your name or documents."),
             ("Age", "This service is for people aged 18 and above."),
             ("Your rights", "Under India's Digital Personal Data Protection Act 2023 you can withdraw consent "
@@ -79,8 +95,8 @@ TEXTS: dict[str, dict] = {
             "உங்கள் ஆவணப் புகைப்படங்கள் எங்கள் சர்வரின் நினைவகத்தில் படிக்கப்பட்டு, சரிபார்ப்பு முடிந்தவுடன் நீக்கப்படும்.",
             "வேறு எதுவும் செய்வதற்கு முன், ஆதார் எண்ணின் முதல் 8 இலக்கங்கள் எங்கள் சர்வரிலேயே மறைக்கப்படும்.",
             "உங்கள் பெயர், ஆதார் எண், ஆவணப் படங்கள் எதையும் நாங்கள் சேமிப்பதில்லை. கணக்கு அல்லது உள்நுழைவு இல்லை.",
-            "எங்கள் சொந்த உரை வாசிப்பான் ஒரு ஆவணத்தைப் படிக்க முடியாவிட்டால், மறைக்கப்பட்ட படம் (ஆதார் மறைக்கப்பட்டது) "
-            "Mistral OCR (பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம்.",
+            "எங்கள் சொந்த உரை வாசிப்பான் ஒரு சான்றிதழையோ மதிப்பெண் பட்டியலையோ படிக்க முடியாவிட்டால், அதன் மறைக்கப்பட்ட "
+            "படம் Mistral OCR (பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம். ஆதார் அட்டை எந்த வெளிச் சேவைக்கும் அனுப்பப்படாது.",
             "உங்கள் முடிவின் விளக்கத்தை Google Gemini எழுதும்; அதற்கு அடையாளமற்ற முடிவுகள் மட்டுமே "
             "(\"பெயர் பொருந்துகிறதா: இல்லை\" போன்றவை) அனுப்பப்படும். உங்கள் பெயரோ ஆவணங்களோ அனுப்பப்படாது.",
             "இது ஒரு மாணவர் திட்டம், அரசு சேவை அல்ல. அதிகாரப்பூர்வ இணையதளத்தில் எப்போதும் உறுதிசெய்யுங்கள்.",
@@ -105,6 +121,24 @@ TEXTS: dict[str, dict] = {
         "err_too_big": "புகைப்படம் {i} 5 MB-க்கு மேல் உள்ளது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.",
         "err_unreadable": "புகைப்படம் {i}-ஐப் படிக்க முடியவில்லை. தெளிவான, நல்ல வெளிச்சத்தில் எடுத்த புகைப்படத்தை முயலவும்.",
         "err_generic": "😕 மன்னிக்கவும், ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.",
+        "check_details": "இந்த விவரங்களைச் சரிபாருங்கள்",
+        "check_hint": "இவை உங்கள் புகைப்படத்திலிருந்து படிக்கப்பட்டவை. கணினி தவறு செய்யலாம்: தவறானதைத் திருத்துங்கள்.",
+        "doc_types": {"aadhaar": "ஆதார் அட்டை", "community": "சாதிச் சான்றிதழ்",
+                      "income": "வருமானச் சான்றிதழ்", "marksheet": "பத்தாம் வகுப்பு மதிப்பெண் சான்றிதழ்",
+                      "unknown": "தெரியாத ஆவணம்"},
+        "unknown_doc": "இது என்ன ஆவணம் என்று கண்டறிய முடியவில்லை. ஆதார் அட்டை, சாதிச் சான்றிதழ், வருமானச் "
+                       "சான்றிதழ் அல்லது பத்தாம் வகுப்பு மதிப்பெண் சான்றிதழைப் பதிவேற்றவும்.",
+        "field_labels": {"name": "பெயர்", "parent_name": "தந்தை / தாய் பெயர்", "dob": "பிறந்த தேதி",
+                         "gender": "பாலினம்", "community": "வகுப்பு", "annual_income": "ஆண்டு வருமானம் (₹)",
+                         "issue_date": "வழங்கிய தேதி"},
+        "genders": {"male": "ஆண்", "female": "பெண்", "transgender": "திருநங்கை"},
+        "communities": {"BC": "பிற்படுத்தப்பட்டோர் (BC)", "MBC": "மிகவும் பிற்படுத்தப்பட்டோர் (MBC)",
+                        "DNC": "சீர்மரபினர் (DNC)", "SC": "ஆதிதிராவிடர் (SC)", "ST": "பழங்குடியினர் (ST)",
+                        "OC": "முற்பட்டோர் (OC)"},
+        "choose": "தேர்ந்தெடு…",
+        "low_conf": "சரிபாருங்கள்",
+        "confirm": "இந்த விவரங்கள் சரியானவை",
+        "confirmed": "✅ நன்றி. விவரங்கள் இந்தப் பக்கத்தில் மட்டுமே உள்ளன (எங்கும் சேமிக்கப்படவில்லை).",
         "footer_note": "மாணவர் திட்டம், அரசு சேவை அல்ல.",
         "grievance": "புகார் தொடர்பு",
         "privacy_link": "தனியுரிமைக் கொள்கை",
@@ -122,8 +156,9 @@ TEXTS: dict[str, dict] = {
              "எங்கள் ஹோஸ்டிங் நிறுவனம் சாதாரண தொழில்நுட்பப் பதிவுகளை (IP முகவரி போன்றவை) சிறிது காலம் வைத்திருக்கலாம்."),
             ("ஆதார்", "வேறு எந்தப் படிக்கும் முன், ஆதார் எண்ணின் முதல் 8 இலக்கங்கள் எங்கள் சொந்த சர்வரிலேயே மறைக்கப்படும். "
              "முழு எண் எங்கள் சர்வரை விட்டு வெளியே செல்லாது."),
-            ("பிற சேவைகள்", "எங்கள் சொந்த உரை வாசிப்பான் ஒரு ஆவணத்தைப் படிக்க முடியாவிட்டால், மறைக்கப்பட்ட படம் Mistral OCR "
-             "(பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம். Google Gemini-க்குத் திட்ட விதிகளும் அடையாளமற்ற முடிவுகளும் மட்டுமே "
+            ("பிற சேவைகள்", "எங்கள் சொந்த உரை வாசிப்பான் ஒரு சான்றிதழையோ மதிப்பெண் பட்டியலையோ படிக்க முடியாவிட்டால், "
+             "அதன் மறைக்கப்பட்ட படம் Mistral OCR (பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம். ஆதார் அட்டை எந்த வெளிச் சேவைக்கும் "
+             "அனுப்பப்படாது. Google Gemini-க்குத் திட்ட விதிகளும் அடையாளமற்ற முடிவுகளும் மட்டுமே "
              "அனுப்பப்படும்; உங்கள் பெயரோ ஆவணங்களோ அனுப்பப்படாது."),
             ("வயது", "இந்தச் சேவை 18 வயது மற்றும் அதற்கு மேற்பட்டவர்களுக்கு மட்டுமே."),
             ("உங்கள் உரிமைகள்", "இந்தியாவின் டிஜிட்டல் தனிப்பட்ட தரவுப் பாதுகாப்புச் சட்டம் 2023-இன் கீழ், எப்போது "

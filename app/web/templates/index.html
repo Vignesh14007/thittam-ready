@@ -50,7 +50,12 @@
     "review": t.needs_review, "qr": t.qr_hidden,
     "too_many": t.err_too_many, "bad_type": t.err_bad_type, "too_big": t.err_too_big,
     "unreadable": t.err_unreadable, "generic": t.err_generic,
+    "check_details": t.check_details, "check_hint": t.check_hint, "doc_types": t.doc_types,
+    "unknown_doc": t.unknown_doc, "labels": t.field_labels, "genders": t.genders,
+    "communities": t.communities, "choose": t.choose, "low_conf": t.low_conf,
+    "confirm": t.confirm, "confirmed": t.confirmed,
   } | tojson }};
+  const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
   const MAX_FILES = 5;
   const agree = document.getElementById("agree");
   const adult = document.getElementById("adult");
@@ -78,11 +83,88 @@
     result.appendChild(p);
   }
 
+  // One input per field. Values are set with .value (never innerHTML), so OCR text can't inject HTML.
+  function fieldInput(name, field) {
+    let el;
+    if (name === "gender" || name === "community") {
+      el = document.createElement("select");
+      const options = name === "gender" ? T.genders : T.communities;
+      [["", T.choose], ...Object.entries(options)].forEach(([value, label]) => {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = label;
+        el.appendChild(opt);
+      });
+    } else {
+      el = document.createElement("input");
+      el.type = name === "dob" || name === "issue_date" ? "date"
+        : name === "annual_income" ? "number" : "text";
+      if (el.type === "number") { el.min = "0"; el.step = "1"; el.inputMode = "numeric"; }
+    }
+    el.name = name;
+    el.value = field.value ?? "";
+    el.className = "mt-1 w-full rounded-lg border px-3 py-2 text-base text-slate-900 " +
+      (field.value === null || field.confidence < LOW_CONFIDENCE ? "border-amber-400 bg-amber-50" : "border-slate-300");
+    return el;
+  }
+
+  // Human-in-the-loop: show what we read and let the user fix OCR mistakes.
+  // The corrected values stay in this page only; nothing is sent or saved.
+  function detailsForm(r) {
+    const box = document.createElement("div");
+    box.className = "mt-3 rounded-xl border border-slate-200 p-4 bg-slate-50";
+    const title = document.createElement("h3");
+    title.className = "font-semibold text-slate-800";
+    title.textContent = T.check_details + " · " + (T.doc_types[r.doc_type] || r.doc_type);
+    box.appendChild(title);
+    if (r.doc_type === "unknown" || !Object.keys(r.fields).length) {
+      const p = document.createElement("p");
+      p.className = "mt-2 text-amber-800";
+      p.textContent = T.unknown_doc;
+      box.appendChild(p);
+      return box;
+    }
+    const hint = document.createElement("p");
+    hint.className = "text-sm text-slate-600 mb-3";
+    hint.textContent = T.check_hint;
+    const form = document.createElement("form");
+    form.className = "space-y-3";
+    Object.entries(r.fields).forEach(([name, field]) => {
+      const label = document.createElement("label");
+      label.className = "block text-sm font-medium text-slate-700";
+      label.textContent = T.labels[name] || name;
+      if (field.value === null || field.confidence < LOW_CONFIDENCE) {
+        const flag = document.createElement("span");
+        flag.className = "ml-2 text-xs font-semibold text-amber-700";
+        flag.textContent = "⚠️ " + T.low_conf;
+        label.appendChild(flag);
+      }
+      label.appendChild(fieldInput(name, field));
+      form.appendChild(label);
+    });
+    const button = document.createElement("button");
+    button.type = "submit";
+    button.className = "w-full rounded-xl bg-emerald-600 text-white font-medium py-3 px-4";
+    button.textContent = T.confirm;
+    const done = document.createElement("p");
+    done.className = "text-emerald-700 font-medium";
+    done.hidden = true;
+    done.textContent = T.confirmed;
+    form.append(button, done);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();  // stays on this page: nothing is sent to the server
+      r.confirmed = Object.fromEntries(new FormData(form));  // used by the readiness check (Phase 3)
+      done.hidden = false;
+    });
+    box.append(hint, form);
+    return box;
+  }
+
   function showResults(results) {
     result.replaceChildren();
     results.forEach((r, i) => {
       const card = document.createElement("figure");
-      card.className = "mb-4";
+      card.className = "mb-6";
       const cap = document.createElement("figcaption");
       if (r.needs_review) {
         // Fail closed: the server did not send this image back. Ask for a clearer photo.
@@ -100,6 +182,7 @@
         cap.className = "mt-2 font-medium " + (r.count ? "text-emerald-700" : "text-slate-600");
         card.append(img, cap);
       }
+      card.append(detailsForm(r));
       result.appendChild(card);
     });
   }
@@ -114,7 +197,7 @@
     showMessage(T.checking, false);
     inputs.forEach((el) => (el.disabled = true));
     try {
-      const res = await fetch("/api/mask", { method: "POST", body: form });
+      const res = await fetch("/api/extract", { method: "POST", body: form });
       const body = await res.json();
       if (res.ok) return showResults(body.results);
       const d = body.detail || {};

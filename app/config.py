@@ -22,8 +22,12 @@ class Settings(BaseSettings):
     # Shown on the website footer + privacy page (DPDP grievance contact). Replace before launch.
     grievance_email: str = "grievance@example.com"
 
+    # Cloud OCR fallback (Phase 2). OFF by default. Even when on, it never gets Aadhaar cards,
+    # unknown documents or needs_review images: only masked community/income/marksheet images.
+    enable_cloud_ocr: bool = False
+    mistral_api_key: str = ""  # OCR fallback (masked, non-Aadhaar images only)
+
     # later weeks
-    mistral_api_key: str = ""  # main OCR (masked images only)
     sarvam_api_key: str = ""  # Tamil OCR backup + voice
     gemini_api_key: str = ""  # explanations + embeddings; never personal data
     groq_api_key: str = ""  # fallback LLM, text only
