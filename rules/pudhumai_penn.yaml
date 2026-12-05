@@ -7,6 +7,9 @@ id: pudhumai_penn
 name_en: "Pudhumai Penn"
 name_ta: "புதுமைப் பெண்"
 source: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+# deadline: none. No official last date was found for this scheme (the portal announces it each year),
+# so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
+#   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
 required_documents:  # TODO: not listed on the official pages; confirm from the official application guide
   - aadhaar

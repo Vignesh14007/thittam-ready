@@ -10,13 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.agent import graph
 from app.config import Settings
 from app.extract import cloud_ocr
 from app.extract.doctype import detect_doc_type
 from app.extract.fields import clean_name, community_code, extract_fields, parse_date, parse_income
 from app.extract.pipeline import DocResult, read_document
 from app.privacy.aadhaar_mask import MaskResult, OcrLine
-from app.web import routes
 from eval.generate_fakes import OUT_DIR, generate
 from eval.run_extract_eval import same
 from tests.test_aadhaar_mask import needs_tesseract
@@ -302,10 +302,12 @@ def _post(client, files, data=CONSENT):
 
 
 def test_api_extract_returns_type_and_fields(client, monkeypatch):
-    def fake_read(data):
-        return DocResult(mask=MaskResult(image=JPEG + b"m"), doc_type="income",
+    # /api/extract runs the agent graph (Run A): mask_image, then read_masked. Fake both steps.
+    def fake_read(mask):
+        return DocResult(mask=mask, doc_type="income",
                          fields=extract_fields("income", _lines("Name: A B", "Annual Income: Rs. 72,000/-")))
-    monkeypatch.setattr(routes, "read_document", fake_read)
+    monkeypatch.setattr(graph, "mask_image", lambda data: MaskResult(image=JPEG + b"m"))
+    monkeypatch.setattr(graph, "read_masked", fake_read)
     r = _post(client, [("a.jpg", JPEG + b"x", "image/jpeg")])
     assert r.status_code == 200
     [res] = r.json()["results"]
@@ -315,10 +317,10 @@ def test_api_extract_returns_type_and_fields(client, monkeypatch):
 
 
 def test_api_extract_needs_review_returns_no_image(client, monkeypatch):
-    monkeypatch.setattr(routes, "read_document", lambda d: DocResult(
-        mask=MaskResult(image=None, needs_review=True), doc_type="aadhaar", mentions_aadhaar=True))
+    monkeypatch.setattr(graph, "mask_image", lambda d: MaskResult(image=None, needs_review=True))
     [res] = _post(client, [("a.jpg", JPEG + b"x", "image/jpeg")]).json()["results"]
     assert res["needs_review"] is True and res["image"] is None
+    assert res["retake"] is True and res["fields"] == {}  # Phase 5: the graph stops; no form for this photo
 
 
 def test_api_extract_same_upload_checks(client):

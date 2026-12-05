@@ -6,6 +6,9 @@ id: sc_st_postmatric
 name_en: "Post-Matric Scholarship (SC / ST)"
 name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (SC / ST)"
 source: https://tnadw.tn.gov.in/scholarships/postmatric
+# deadline: none. No official last date was found for this scheme (the portal announces it each year),
+# so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
+#   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
 # Used by the Phase 3 document check. Both official pages list these "Required Documents" (plus a
 # bonafide certificate and bank passbook, which we can't read yet).

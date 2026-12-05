@@ -18,7 +18,7 @@ def readiness_score(items: list[dict]) -> int | None:
     return round(100 * sum(STATUS_POINTS[i["status"]] for i in scored) / len(scored)) if scored else None
 
 
-def _add_texts(it: dict, lang: str) -> dict:
+def add_texts(it: dict, lang: str) -> dict:
     lang = lang if lang in TITLES else "en"
     doc_names = get_texts(lang)["doc_types"]
 
@@ -48,8 +48,8 @@ def run_checks(documents: list[dict], rules: SchemeRules | None = None, lang: st
     items.sort(key=lambda i: order[i["status"]])
     return {
         "scheme": rules.id if rules else None,
-        "items": [_add_texts(i, lang) for i in items],
-        "skipped": [_add_texts(s, lang) for s in skipped],
+        "items": [add_texts(i, lang) for i in items],
+        "skipped": [add_texts(s, lang) for s in skipped],
         "score": readiness_score(items),
         "score_is_temporary": True,
         "counts": {s: sum(i["status"] == s for i in items) for s in ("pass", "warn", "fail")},

@@ -24,7 +24,14 @@ class DocResult:
 
 def read_document(image_bytes: bytes) -> DocResult:
     """Mask, detect the type and extract fields. Raises ValueError if the bytes are not an image."""
-    mask = mask_image(image_bytes)  # the only OCR run for this image
+    return read_masked(mask_image(image_bytes))  # mask_image = the only OCR run for this image
+
+
+def read_masked(mask: MaskResult) -> DocResult:
+    """Second half of read_document: doc type + fields from the OCR text mask_image already read.
+
+    Split out so the agent graph (app/agent/graph.py) can stop after masking when needs_review is true.
+    """
     text = "\n".join(line.text for line in mask.ocr_lines)
     doc_type = detect_doc_type(text)
     result = DocResult(mask=mask, doc_type=doc_type, fields=extract_fields(doc_type, mask.ocr_lines),

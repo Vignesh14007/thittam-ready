@@ -10,4 +10,5 @@ COPY app ./app
 COPY rules ./rules
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --forwarded-allow-ips: trust the Render proxy's X-Forwarded-For, so the per-IP rate limit sees real visitors
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--forwarded-allow-ips", "*"]

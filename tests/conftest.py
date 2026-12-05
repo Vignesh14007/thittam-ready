@@ -32,3 +32,12 @@ def session_factory():
 def db(session_factory):
     with session_factory() as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def reset_upload_limit():
+    """Every test starts with a fresh upload rate limit (all tests share the "testclient" IP)."""
+    from app.web.routes import upload_limiter
+    upload_limiter.reset()
+    yield
+    upload_limiter.reset()

@@ -6,6 +6,9 @@ id: bc_mbc_dnc_postmatric
 name_en: "Post-Matric Scholarship (BC / MBC / DNC)"
 name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (BC / MBC / DNC)"
 source: https://bcw.tn.gov.in/sub_page/8
+# deadline: none. No official last date was found for this scheme (the portal announces it each year),
+# so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
+#   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
 # Used by the Phase 3 document check (missing documents).
 required_documents:  # TODO: not listed on bcw.tn.gov.in; confirm from the official application guide

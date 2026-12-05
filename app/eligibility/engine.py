@@ -14,6 +14,7 @@ A number whose only source is OCR of a scanned G.O. can't be `verified`, unless 
 typed official text (`also_in`). OCR can misread digits.
 The output holds codes and public rule text only, never the user's own answers.
 """
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
@@ -96,8 +97,17 @@ def _validate(scheme_id: str, cond: dict) -> None:
             raise ValueError(f"{where}: unknown field {cond['field']!r}")
 
 
+def _validate_deadline(scheme_id: str, d) -> None:
+    """Optional `deadline: {date, source_url, source_quote}`: only an official last date, never a guess."""
+    if not (isinstance(d, dict) and isinstance(d.get("date"), date) and is_official_url(d.get("source_url", ""))
+            and str(d.get("source_quote", "")).strip()):
+        raise ValueError(f"{scheme_id}: deadline needs a date (YYYY-MM-DD), an official source_url and source_quote")
+
+
 def load_scheme(path: Path) -> dict:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if "deadline" in data:
+        _validate_deadline(data["id"], data["deadline"])
     for version in data.get("versions") or []:
         if not set(version.get("course_levels") or ()) <= set(COURSE_LEVELS):
             raise ValueError(f"{path.name}: version {version.get('id')!r} has an unknown course level")

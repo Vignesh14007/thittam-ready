@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-<p class="text-slate-600 mb-6">{{ t.tagline }}</p>
+<p class="no-print text-slate-600 mb-6">{{ t.tagline }}</p>
 
 <!-- Step 1: consent + 18+ -->
-<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
+<section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
   <h2 class="font-semibold text-emerald-700 mb-3">{{ t.step1 }}</h2>
   <h3 class="font-medium mb-2">{{ t.consent_title }}</h3>
   <ul class="list-disc pl-5 space-y-2 text-sm text-slate-700 mb-4">
@@ -20,7 +20,7 @@
 </section>
 
 <!-- Step 2: upload (locked until both boxes are ticked) -->
-<section id="step2" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5 opacity-50">
+<section id="step2" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5 opacity-50">
   <h2 class="font-semibold text-emerald-700 mb-1">{{ t.step2 }}</h2>
   <p class="text-sm text-slate-600 mb-4">{{ t.step2_hint }}</p>
   <p id="locked-msg" class="text-sm text-amber-700 mb-3">{{ t.locked }}</p>
@@ -39,17 +39,17 @@
 
 <!-- Step 3: result -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-  <h2 class="font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
-  <div id="result" class="text-sm text-slate-500" aria-live="polite">{{ t.result_placeholder }}</div>
-  <!-- Phase 3: readiness check, shown after every document's details are confirmed -->
+  <h2 class="no-print font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
+  <div id="result" class="no-print text-sm text-slate-500" aria-live="polite">{{ t.result_placeholder }}</div>
+  <!-- Shown after every document's details are confirmed -->
   <div id="report-box" class="mt-6 border-t border-slate-200 pt-4" hidden>
+   <div class="no-print">
     <h3 class="font-semibold text-slate-800 mb-2">{{ t.report_title }}</h3>
     <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.scheme_label }}
       <select id="scheme" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
         {% for s in schemes %}<option value="{{ s.id }}">{{ s.name_ta if t.html_lang == "ta" else s.name_en }}</option>{% endfor %}
       </select>
     </label>
-    <div id="report" class="text-sm" aria-live="polite"></div>
     <!-- Phase 4: eligibility. Two questions that are not in the documents; gender, community and
          income come from the confirmed forms above. -->
     <div class="mt-6 border-t border-slate-200 pt-4">
@@ -91,10 +91,29 @@
           {% for value, label in t.yes_no.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </select>
       </label>
-      <div id="elig" class="text-sm" aria-live="polite"></div>
+    </div>
+   </div>
+    <!-- Phase 5: the final report (summary, "not eligible" banner, fix plan), from /api/report -->
+    <div id="report" class="mt-4 text-sm" aria-live="polite"></div>
+    <!-- Save without storage: both are made in the browser; nothing is sent to the server. -->
+    <div id="save-box" class="no-print mt-5 grid gap-3 sm:grid-cols-2" hidden>
+      <button type="button" id="print-btn"
+              class="rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4">{{ t.print_btn }}</button>
+      <!-- Hidden unless the scheme has an OFFICIAL deadline in rules/*.yaml (none has one yet: never guessed) -->
+      <button type="button" id="calendar-btn" hidden
+              class="rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4">{{ t.calendar_btn }}</button>
+      <p class="sm:col-span-2 text-xs text-slate-500">{{ t.save_note }}</p>
     </div>
   </div>
 </section>
+
+<style>
+  /* "Print / Save as PDF" prints only the report: no upload steps, photos, forms, header or footer. */
+  @media print {
+    .no-print, header, footer { display: none !important; }
+    section { border: 0 !important; box-shadow: none !important; }
+  }
+</style>
 
 <script>
   // Upload stays locked until BOTH consent and 18+ are ticked.
@@ -109,7 +128,11 @@
     "confirm": t.confirm, "confirmed": t.confirmed, "score": t.score_label, "score_note": t.score_note,
     "confirm_all": t.confirm_all, "not_checked": t.not_checked, "bad_request": t.err_bad_request,
     "elig_results": t.elig_results, "official_rule": t.official_rule, "why_unknown": t.why_unknown,
-    "checked_on": t.checked_on, "explained_by_ai": t.explained_by_ai,
+    "checked_on": t.checked_on, "explained_by_ai": t.explained_by_ai, "rate_limited": t.err_rate_limited,
+    "report_status": t.report_status, "not_eligible_banner": t.not_eligible_banner,
+    "not_eligible_reason": t.not_eligible_reason, "fix_plan_title": t.fix_plan_title,
+    "priority_labels": t.priority_labels, "no_steps": t.no_steps, "whats_ok": t.whats_ok,
+    "official_source": t.official_source, "deadline_event": t.deadline_event,
   } | tojson }};
   const LANG = {{ t.html_lang | tojson }};
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
@@ -225,15 +248,25 @@
     return box;
   }
 
-  // ---------- Phase 3: readiness check ----------
-  // The server answers with codes and static texts only. The user's own values (names, dates) are
-  // added here in the browser from the confirmed forms, so they are never part of the server's answer.
+  // ---------- Phase 5: the final report ----------
+  // One call: /api/report runs Run B of the agent graph (compare -> validity -> eligibility -> explain -> report).
+  // The server answers with codes, static EN + TA texts and official links only. The user's own values
+  // (names, dates) are added here in the browser from the confirmed forms, never sent back by the server.
   const reportBox = document.getElementById("report-box");
   const report = document.getElementById("report");
   const scheme = document.getElementById("scheme");
-  const ICONS = { pass: "✅", warn: "⚠️", fail: "❌" };
+  const saveBox = document.getElementById("save-box");
+  const calendarBtn = document.getElementById("calendar-btn");
+  const OTHER_LANG = LANG === "ta" ? "en" : "ta";
+  const ICONS = { fail: "❌", warn: "⚠️", confirm: "❔" };
+  const STEP_STYLE = { fail: "border-red-300 bg-red-50", warn: "border-amber-300 bg-amber-50",
+                       confirm: "border-slate-300 bg-slate-50" };
+  const STATUS_STYLE = { ready: "border-emerald-300 bg-emerald-50", to_confirm: "border-slate-300 bg-slate-50",
+                         check_needed: "border-amber-300 bg-amber-50", fix_needed: "border-red-300 bg-red-50",
+                         not_eligible: "border-red-400 bg-red-100" };
   const ITEM_FIELD = { name: "name", dob: "dob", gender: "gender", cert: "issue_date", issue: "issue_date" };
   let current = [];  // the latest /api/extract results
+  let lastReport = null;  // kept in this page only, for the calendar button
 
   function para(text, cls) {
     const p = document.createElement("p");
@@ -242,68 +275,29 @@
     return p;
   }
 
+  // "Official source: https://..." (the URL is written out, so it also shows on a printed page)
+  function sourceLine(url) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.textContent = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.className = "text-emerald-700 underline break-all";
+    const p = para(T.official_source + ": ", "mt-1 text-xs text-slate-500");
+    p.append(a);
+    return p;
+  }
+
   function maybeCheck() {
-    const docs = current.filter((r) => r.doc_type !== "unknown" && Object.keys(r.fields).length);
+    const docs = current.filter((r) => r.doc_type && r.doc_type !== "unknown" && Object.keys(r.fields).length);
     if (!docs.length) return;
     reportBox.hidden = false;
+    saveBox.hidden = true;
     if (docs.some((r) => !r.confirmed)) return report.replaceChildren(para(T.confirm_all, "text-slate-600"));
-    runCheck(docs);
-    runEligibility(docs);
+    runReport(docs);
   }
 
-  async function runCheck(docs) {
-    report.replaceChildren(para(T.checking, "text-slate-600"));
-    const body = {
-      consent: agree.checked, adult: adult.checked, lang: LANG, scheme: scheme.value,
-      documents: docs.map((r) => ({ doc_type: r.doc_type, fields: r.confirmed })),
-    };
-    try {
-      const res = await fetch("/api/check", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) return report.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
-      showReport(data, docs);
-    } catch (e) {
-      report.replaceChildren(para(T.generic, "text-red-700"));
-    }
-  }
-
-  function showReport(data, docs) {
-    report.replaceChildren();
-    if (data.score !== null) {
-      report.append(para(T.score.replace("{n}", data.score), "text-lg font-semibold text-slate-800"),
-                    para(T.score_note, "text-xs text-slate-500 mb-3"));
-    }
-    const list = document.createElement("ul");
-    list.className = "space-y-3";
-    data.items.forEach((it) => {
-      const li = document.createElement("li");
-      li.className = "rounded-lg border p-3 " + ({ pass: "border-emerald-200 bg-emerald-50",
-        warn: "border-amber-300 bg-amber-50", fail: "border-red-300 bg-red-50" })[it.status];
-      li.append(para(ICONS[it.status] + " " + it.title, "font-medium text-slate-800"));
-      // Show the user's own values for this item (from the form, never from the server).
-      const field = ITEM_FIELD[it.code.split("_")[0]];
-      if (field && it.status !== "pass") {
-        it.idx.forEach((i) => {
-          const value = (docs[i].confirmed || {})[field];
-          const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
-          li.append(para(label + ": " + (value || "—"), "text-slate-700"));
-        });
-      }
-      if (it.fix) li.append(para("👉 " + it.fix, "mt-1 text-slate-700"));
-      list.appendChild(li);
-    });
-    report.appendChild(list);
-    if (data.skipped.length) {
-      const note = para(T.not_checked + ":", "mt-3 text-xs font-semibold text-slate-500");
-      report.append(note, ...data.skipped.map((s) => para("• " + s.title, "text-xs text-slate-500")));
-    }
-  }
-
-  // ---------- Phase 4: eligibility ----------
-  // Sends only codes (course level, school, gender, community) and the income number. No names or dates.
-  const elig = document.getElementById("elig");
+  // Follow-up questions: shown only when they matter. A hidden question is cleared so it is never sent.
   const courseLevel = document.getElementById("course-level");
   const govtSchool = document.getElementById("govt-school");
   const collegeType = document.getElementById("college-type");
@@ -311,7 +305,6 @@
   const ugCourse = document.getElementById("ug-course");
   const seatQuota = document.getElementById("seat-quota");
 
-  // Follow-up questions: shown only when they matter. A hidden question is cleared so it is never sent.
   function showFollowUps() {
     const pairs = [[ugCourse, courseLevel.value === "ug"], [seatQuota, collegeType.value === "self_financing"]];
     for (const [el, show] of pairs) {
@@ -319,20 +312,13 @@
       if (!show) el.value = "";
     }
   }
-  const ELIG_STYLE = { eligible: "border-emerald-200 bg-emerald-50", not_eligible: "border-red-300 bg-red-50",
-                       unknown: "border-amber-300 bg-amber-50" };
 
-  function confirmedValue(docs, docType, field) {
-    const d = docs.find((r) => r.doc_type === docType && r.confirmed && r.confirmed[field]);
-    return d ? String(d.confirmed[field]) : null;
-  }
-
-  async function runEligibility(docs) {
-    const income = parseInt((confirmedValue(docs, "income", "annual_income") || "").replace(/[^0-9]/g, ""), 10);
-    const gender = confirmedValue(docs, "aadhaar", "gender");
-    const community = confirmedValue(docs, "community", "community");
+  async function runReport(docs) {
+    report.replaceChildren(para(T.checking, "text-slate-600"));
+    // Gender, community and income are read on the server from these confirmed documents.
     const body = {
-      consent: agree.checked, adult: adult.checked, lang: LANG, scheme: scheme.value,
+      consent: agree.checked, adult: adult.checked, scheme: scheme.value,
+      documents: docs.map((r) => ({ doc_type: r.doc_type, fields: r.confirmed })),
       answers: {
         course_level: courseLevel.value || null,
         govt_school_6_12: govtSchool.value || null,
@@ -340,56 +326,130 @@
         first_graduate: firstGrad.value || null,
         ug_course: ugCourse.value || null,
         seat_quota: seatQuota.value || null,
-        gender: gender in T.genders ? gender : null,
-        community: community in T.communities ? community : null,
-        annual_income: Number.isFinite(income) ? income : null,
       },
     };
-    elig.replaceChildren(para(T.checking, "text-slate-600"));
     try {
-      const res = await fetch("/api/eligibility", {
+      const res = await fetch("/api/report", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) return elig.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
-      showEligibility(data);
+      if (!res.ok) return report.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
+      showFinalReport(data, docs);
     } catch (e) {
-      elig.replaceChildren(para(T.generic, "text-red-700"));
+      report.replaceChildren(para(T.generic, "text-red-700"));
     }
   }
 
-  function showEligibility(data) {
-    elig.replaceChildren(para(T.elig_results[data.result], "text-lg font-semibold text-slate-800 mb-2"));
-    const list = document.createElement("ul");
+  function showFinalReport(data, docs) {
+    lastReport = data;
+    report.replaceChildren();
+
+    // 1. Summary: status + score
+    const summary = document.createElement("div");
+    summary.className = "rounded-xl border-2 p-4 mb-4 " + STATUS_STYLE[data.status];
+    summary.append(
+      para(data.scheme_name[LANG], "text-xs font-semibold uppercase tracking-wide text-slate-500"),
+      para(T.report_status[data.status], "mt-1 text-lg font-bold text-slate-900"),
+      para(T.score.replace("{n}", data.score), "mt-1 text-base font-semibold text-slate-800"),
+      para(T.score_note, "mt-1 text-xs text-slate-500"));
+    report.append(summary);
+
+    // 2. "Not eligible for this scheme" banner, with the reason and the official rule
+    if (data.not_eligible.length) {
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "alert");
+      banner.className = "rounded-xl border-2 border-red-500 bg-red-50 p-4 mb-4";
+      banner.append(para("⛔ " + T.not_eligible_banner, "text-base font-bold text-red-800"));
+      data.not_eligible.forEach((r) => {
+        banner.append(para(T.not_eligible_reason + ": " + r.title[LANG], "mt-2 font-medium text-slate-800"));
+        if (r.source_quote) banner.append(para("“" + r.source_quote + "”", "mt-1 text-xs italic text-slate-700"));
+        banner.append(sourceLine(r.source_url));
+      });
+      report.append(banner);
+    }
+
+    // 3. Fix plan, ordered by priority: ❌ first, then ⚠️, then "To confirm" (the server sends them in this order)
+    report.append(para(T.fix_plan_title, "mt-2 mb-2 text-base font-semibold text-slate-800"));
+    if (!data.steps.length) report.append(para(T.no_steps, "text-emerald-700 font-medium"));
+    const list = document.createElement("ol");
     list.className = "space-y-3";
-    data.conditions.forEach((c) => {
-      const li = document.createElement("li");
-      li.className = "rounded-lg border p-3 " + ELIG_STYLE[c.result];
-      li.append(para(c.title + ": " + c.text, "font-medium text-slate-800"));
-      if (c.help) li.append(para("👉 " + c.help, "mt-1 text-slate-700"));
-      if (c.citation) {
-        li.append(para(T.official_rule + ": “" + c.citation.source_quote + "”", "mt-1 text-xs text-slate-700"));
-        if (c.citation.conflict) li.append(para(T.why_unknown + ": " + c.citation.conflict, "mt-1 text-xs text-amber-800"));
-        const a = document.createElement("a");
-        a.href = c.citation.source_url;
-        a.textContent = c.citation.source_url;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.className = "text-xs text-emerald-700 underline break-all";
-        const src = para("", "mt-1 text-xs text-slate-500");
-        src.append(a, " · " + T.checked_on + " " + c.citation.verified_on);
-        li.append(src);
+    let lastPriority = null;
+    data.steps.forEach((s) => {
+      if (s.priority !== lastPriority) {
+        lastPriority = s.priority;
+        const head = document.createElement("li");
+        head.append(para(T.priority_labels[s.priority], "mt-2 text-sm font-semibold text-slate-700"));
+        list.append(head);
       }
-      list.appendChild(li);
+      const li = document.createElement("li");
+      li.className = "rounded-lg border p-3 " + STEP_STYLE[s.priority];
+      li.append(para(ICONS[s.priority] + " " + s.title[LANG], "font-medium text-slate-800"));
+      // The user's own values for this step (from the form in this page, never from the server).
+      const field = ITEM_FIELD[s.code.split("_")[0]];
+      if (s.kind === "document" && field) {
+        s.idx.forEach((i) => {
+          const value = (docs[i].confirmed || {})[field];
+          const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
+          li.append(para(label + ": " + (value || "—"), "text-slate-700"));
+        });
+      }
+      li.append(para("👉 " + s.fix[LANG], "mt-1 text-slate-700"),
+                para(s.fix[OTHER_LANG], "mt-1 text-xs text-slate-500"));
+      if (s.source_url) li.append(sourceLine(s.source_url));
+      list.append(li);
     });
-    elig.appendChild(list);
+    report.append(list);
+
+    // 4. What is already fine
+    if (data.ok.length) {
+      report.append(para(T.whats_ok, "mt-4 mb-1 text-sm font-semibold text-slate-700"),
+                    ...data.ok.map((o) => para("✅ " + o.title[LANG], "text-xs text-slate-600")));
+    }
+
+    // 5. Explanation (Gemini, from anonymous codes + official text; static text if Gemini is off or fails)
     const ex = data.explanation;
     if (ex) {
-      const text = para(LANG === "ta" ? ex.ta : ex.en, "mt-3 whitespace-pre-line text-slate-700");
-      elig.append(text);
-      if (ex.source === "gemini") elig.append(para(T.explained_by_ai, "text-xs text-slate-500"));
+      report.append(para(LANG === "ta" ? ex.ta : ex.en, "mt-4 whitespace-pre-line text-slate-700"));
+      if (ex.source === "gemini") report.append(para(T.explained_by_ai, "text-xs text-slate-500"));
     }
+    if (data.source_url) report.append(sourceLine(data.source_url));
+
+    saveBox.hidden = false;
+    calendarBtn.hidden = !data.deadline;  // only an official deadline from the rule file; never a guess
   }
+
+  // ---------- Save without storage ----------
+  // Print / Save as PDF: the browser's own print dialog ("Save as PDF" is one of its printers).
+  document.getElementById("print-btn").addEventListener("click", () => window.print());
+
+  // Calendar: an .ics file made here in the browser and downloaded; nothing goes to the server.
+  function icsText(d) {
+    const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+    const day = d.date.replaceAll("-", "");
+    const next = new Date(d.date + "T00:00:00Z");
+    next.setUTCDate(next.getUTCDate() + 1);
+    const title = T.deadline_event.replace("{scheme}", d.title[LANG]);
+    return [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Thittam Ready//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+      "UID:" + crypto.randomUUID() + "@thittam-ready",
+      "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""),
+      "DTSTART;VALUE=DATE:" + day,
+      "DTEND;VALUE=DATE:" + next.toISOString().slice(0, 10).replaceAll("-", ""),
+      "SUMMARY:" + esc(title), "DESCRIPTION:" + esc(T.official_source + ": " + d.source_url), "URL:" + d.source_url,
+      "BEGIN:VALARM", "TRIGGER:-P3D", "ACTION:DISPLAY", "DESCRIPTION:" + esc(title), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR", "",
+    ].join("\r\n");
+  }
+
+  calendarBtn.addEventListener("click", () => {
+    if (!lastReport || !lastReport.deadline) return;
+    const url = URL.createObjectURL(new Blob([icsText(lastReport.deadline)], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = lastReport.scheme + "-deadline.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   scheme.addEventListener("change", maybeCheck);
   courseLevel.addEventListener("change", () => { showFollowUps(); maybeCheck(); });
@@ -425,7 +485,7 @@
         cap.className = "mt-2 font-medium " + (r.count ? "text-emerald-700" : "text-slate-600");
         card.append(img, cap);
       }
-      card.append(detailsForm(r));
+      if (!r.retake) card.append(detailsForm(r));  // retake: the graph stopped, there is no form
       result.appendChild(card);
     });
   }

@@ -1,6 +1,5 @@
 """Website routes. "Check and forget": no login, no cookies, nothing personal stored."""
 import asyncio
-import base64
 import json
 import logging
 from pathlib import Path
@@ -13,15 +12,15 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
+from app.agent.graph import OCR_SLOTS, known_scheme, mask_info, run_check, run_upload
 from app.config import get_settings
 from app.eligibility.engine import check_eligibility, default_schemes
 from app.eligibility.messages import condition_text
-from app.extract.cloud_ocr import improve_with_cloud
-from app.extract.pipeline import read_document
 from app.matching.report import run_checks
 from app.matching.validity import default_rules
-from app.privacy.aadhaar_mask import MaskResult, mask_image
+from app.privacy.aadhaar_mask import mask_image
 from app.rag.explain import explain
+from app.web.ratelimit import RateLimiter
 from app.web.texts import get_texts
 
 router = APIRouter()
@@ -39,8 +38,9 @@ MultiPartParser.spool_max_size = MAX_BODY_BYTES
 # Only allow images whose first bytes really are JPG/PNG (the browser's "type" can lie).
 _MAGIC = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png"}
 
-# OCR is heavy; the free server has little RAM. Mask at most 2 uploads at the same time.
-_ocr_slots = asyncio.Semaphore(2)
+# Protect the free tier: each IP may upload 10 times in 10 minutes (shared by /api/mask and /api/extract).
+UPLOAD_LIMIT, UPLOAD_WINDOW_S = 10, 600
+upload_limiter = RateLimiter(UPLOAD_LIMIT, UPLOAD_WINDOW_S)
 
 
 def _render(request: Request, name: str, lang: str, page: str):
@@ -62,6 +62,18 @@ async def privacy(request: Request, lang: str = "en"):
 def _error(status: int, code: str, index: int | None = None) -> HTTPException:
     # `index` is the 1-based photo number. We never echo file names (they can contain names).
     return HTTPException(status_code=status, detail={"code": code, "index": index})
+
+
+def _check_rate_limit(request: Request) -> None:
+    """429 with a friendly code if this IP uploaded too often. Checked before reading the body (cheap).
+
+    On Render, uvicorn must trust the proxy's X-Forwarded-For (see Dockerfile: --forwarded-allow-ips),
+    otherwise every visitor shares the proxy's IP and one busy user would block everybody.
+    """
+    ip = request.client.host if request.client else "unknown"
+    if not upload_limiter.allow(ip):
+        raise HTTPException(status_code=429, detail={"code": "rate_limited", "index": None},
+                            headers={"Retry-After": str(upload_limiter.retry_after(ip))})
 
 
 def _image_type(data: bytes) -> str | None:
@@ -99,37 +111,24 @@ async def _read_images(request: Request) -> list[bytes]:
     return images
 
 
-def _mask_info(res: MaskResult) -> dict:
-    return {
-        "count": res.numbers,
-        "confirmed": res.confirmed,
-        "possible": res.possible,
-        "vids": res.vids,
-        "qr_codes": res.qr_codes,
-        "needs_review": res.needs_review,
-        # Fail closed: a needs_review image never leaves the server (res.image is None).
-        "image": base64.b64encode(res.image).decode() if res.image else None,
-        "mime": "image/jpeg",
-    }
-
-
 # max_body_size: FastAPI also stops reading if the body grows past the limit while arriving.
 @router.post("/api/mask", max_body_size=MAX_BODY_BYTES)
 async def api_mask(request: Request) -> dict:
     """Mask Aadhaar numbers in up to 5 JPG/PNG photos. Everything stays in memory; nothing is saved."""
+    _check_rate_limit(request)
     images = await _read_images(request)
 
     # 4. Mask each image in a worker thread (OCR is slow and would block other users).
     results = []
     try:
         for i, data in enumerate(images, start=1):
-            async with _ocr_slots:
+            async with OCR_SLOTS:
                 try:
                     res = await asyncio.to_thread(mask_image, data)
                 except ValueError:
                     raise _error(422, "unreadable", i)
             res.ocr_lines = []  # this endpoint doesn't use the text: drop it
-            results.append(_mask_info(res))
+            results.append(mask_info(res))
             del res
     finally:
         images.clear()  # drop the originals as soon as we're done
@@ -144,28 +143,25 @@ async def api_mask(request: Request) -> dict:
 async def api_extract(request: Request) -> dict:
     """Mask + read up to 5 photos: document type and fields for each. Nothing is saved.
 
-    OCR runs once per image (inside mask_image); the same text is used for the fields.
-    The user checks and fixes the fields on the page (human-in-the-loop).
+    Each photo goes through Run A of the agent graph (app/agent/graph.py): mask -> (needs_review? stop and
+    ask for a retake) -> extract -> (cloud OCR only if allowed) -> editable form.
+    The user checks and fixes the fields on the page (human-in-the-loop), then the page calls /api/report.
     """
+    _check_rate_limit(request)
     images = await _read_images(request)
     results = []
     try:
         for i, data in enumerate(images, start=1):
-            async with _ocr_slots:
-                try:
-                    doc = await asyncio.to_thread(read_document, data)
-                except ValueError:
-                    raise _error(422, "unreadable", i)
-            await improve_with_cloud(doc)  # does nothing unless every cloud rule allows it
-            results.append({**_mask_info(doc.mask), "doc_type": doc.doc_type, "fields": doc.fields,
-                            "confidence": round(doc.confidence, 2)})
-            del doc
+            try:
+                results.append(await run_upload(data))
+            except ValueError:
+                raise _error(422, "unreadable", i)
     finally:
         images.clear()
 
     # Log only counts and document types, never names, numbers or any text read from the images.
     logger.info("extract: %d image(s), types=%s, %d need review", len(results),
-                ",".join(r["doc_type"] for r in results), sum(r["needs_review"] for r in results))
+                ",".join(r["doc_type"] or "retake" for r in results), sum(r["needs_review"] for r in results))
     return {"results": results}
 
 
@@ -273,3 +269,57 @@ async def api_eligibility(request: Request) -> dict:
         result["explanation"] = await explain(scheme, result)
     logger.info("eligibility: scheme=%s version=%s result=%s", result["scheme"], result["version"], result["result"])
     return result
+
+
+# ---------- Phase 5: the full report (Run B of the agent graph) ----------
+
+class ReportAnswers(BaseModel):
+    """The page's questions only. Gender, community and income are taken from the confirmed documents."""
+    model_config = ConfigDict(extra="forbid")
+    course_level: Literal["class_11_12", "diploma", "ug", "pg"] | None = None
+    govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None
+    college_type: Literal["government", "aided", "self_financing"] | None = None
+    first_graduate: Literal["yes", "no"] | None = None
+    ug_course: Literal["degree_3yr", "professional_4yr"] | None = None
+    seat_quota: Literal["government", "management"] | None = None
+
+
+class ReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool
+    adult: bool
+    scheme: str
+    documents: list[CheckDocument] = Field(min_length=1, max_length=MAX_FILES)
+    answers: ReportAnswers = Field(default_factory=ReportAnswers)
+    explain: bool = True
+
+
+@router.post("/api/report", max_body_size=MAX_CHECK_BYTES)
+async def api_report(request: Request) -> dict:
+    """Confirmed details -> final readiness report (score, status, fix plan). Nothing is stored.
+
+    The answer holds codes, static EN + TA texts and official links only; the page adds the user's own
+    values next to each step locally. Gemini (explanation) gets only anonymous codes + official text.
+    """
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
+        raise _error(413, "too_big")
+    try:
+        req = ReportRequest.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):
+        raise _error(422, "bad_request")
+    if not (req.consent and req.adult):
+        raise _error(400, "consent_required")
+    if not known_scheme(req.scheme):
+        raise _error(400, "unknown_scheme")
+
+    documents = [d.model_dump() for d in req.documents]
+    scheme_id, answers, want_explanation = req.scheme, req.answers.model_dump(), req.explain
+    del req
+    report = await run_check(documents, scheme_id, answers, want_explanation)
+    del documents, answers  # drop the personal details as soon as we're done
+
+    # Log only the scheme id, status and counts, never names, dates or other values.
+    logger.info("report: scheme=%s status=%s score=%d fail=%d warn=%d confirm=%d", report["scheme"],
+                report["status"], report["score"], *(report["counts"][k] for k in ("fail", "warn", "confirm")))
+    return report
