@@ -111,7 +111,7 @@ TEXTS: dict[str, dict] = {
         "grievance": "Grievance contact",
         "privacy_link": "Privacy policy",
         "privacy_title": "Privacy policy",
-        "privacy_updated": "Last updated: 4 December 2026",
+        "privacy_updated": "Last updated: 5 December 2026",
         "privacy_sections": [
             ("Who we are", "Thittam Ready is a free student project from Tamil Nadu. It is not a government "
              "service and is not linked to any government department."),
@@ -124,9 +124,13 @@ TEXTS: dict[str, dict] = {
              "keep standard technical logs (like IP addresses) for a short time for security."),
             ("Aadhaar", "The first 8 digits of any Aadhaar number are blacked out on our own server before "
              "any other step. The full number never leaves our server."),
-            ("Other services", "If our own text reader can't read a certificate or marksheet, its masked image "
-             "may be sent to Mistral OCR (France). Aadhaar cards are never sent to any outside service. Google Gemini only receives scheme rules and anonymous results, never "
-             "your name or documents."),
+            ("Where your data is processed",
+             "1) Our app server on Render (Singapore): your photos are read and Aadhaar-masked here, in memory "
+             "only. 2) Neon database (Singapore): holds only public government rule text (G.O.s) used for "
+             "explanations, never your data. 3) Mistral OCR (France), backup only: if our own reader can't read a "
+             "community or income certificate or a marksheet, its masked image may be sent. Aadhaar cards, unclear "
+             "photos and unknown documents are never sent. 4) Google Gemini: gets only anonymous result codes "
+             "(like \"income: unknown\") and official rule text, never your name, numbers or documents."),
             ("Age", "This service is for people aged 18 and above."),
             ("Your rights", "Under India's Digital Personal Data Protection Act 2023 you can withdraw consent "
              "at any time: just close the page. Because we keep nothing, there is nothing left to delete."),
@@ -246,7 +250,7 @@ TEXTS: dict[str, dict] = {
         "grievance": "புகார் தொடர்பு",
         "privacy_link": "தனியுரிமைக் கொள்கை",
         "privacy_title": "தனியுரிமைக் கொள்கை",
-        "privacy_updated": "கடைசியாகப் புதுப்பிக்கப்பட்டது: 4 டிசம்பர் 2026",
+        "privacy_updated": "கடைசியாகப் புதுப்பிக்கப்பட்டது: 5 டிசம்பர் 2026",
         "privacy_sections": [
             ("நாங்கள் யார்", "திட்டம் Ready என்பது தமிழ்நாட்டைச் சேர்ந்த ஒரு இலவச மாணவர் திட்டம். இது அரசு சேவை அல்ல; "
              "எந்த அரசுத் துறையுடனும் தொடர்புடையது அல்ல."),
@@ -259,10 +263,15 @@ TEXTS: dict[str, dict] = {
              "எங்கள் ஹோஸ்டிங் நிறுவனம் சாதாரண தொழில்நுட்பப் பதிவுகளை (IP முகவரி போன்றவை) சிறிது காலம் வைத்திருக்கலாம்."),
             ("ஆதார்", "வேறு எந்தப் படிக்கும் முன், ஆதார் எண்ணின் முதல் 8 இலக்கங்கள் எங்கள் சொந்த சர்வரிலேயே மறைக்கப்படும். "
              "முழு எண் எங்கள் சர்வரை விட்டு வெளியே செல்லாது."),
-            ("பிற சேவைகள்", "எங்கள் சொந்த உரை வாசிப்பான் ஒரு சான்றிதழையோ மதிப்பெண் பட்டியலையோ படிக்க முடியாவிட்டால், "
-             "அதன் மறைக்கப்பட்ட படம் Mistral OCR (பிரான்ஸ்) சேவைக்கு அனுப்பப்படலாம். ஆதார் அட்டை எந்த வெளிச் சேவைக்கும் "
-             "அனுப்பப்படாது. Google Gemini-க்குத் திட்ட விதிகளும் அடையாளமற்ற முடிவுகளும் மட்டுமே "
-             "அனுப்பப்படும்; உங்கள் பெயரோ ஆவணங்களோ அனுப்பப்படாது."),
+            ("உங்கள் தரவு எங்கே செயலாக்கப்படுகிறது",
+             "1) Render (சிங்கப்பூர்) இல் உள்ள எங்கள் சர்வர்: உங்கள் புகைப்படங்கள் இங்கே நினைவகத்தில் மட்டுமே "
+             "படிக்கப்பட்டு, ஆதார் எண் மறைக்கப்படும். 2) Neon தரவுத்தளம் (சிங்கப்பூர்): விளக்கங்களுக்குப் பயன்படும் "
+             "பொது அரசு விதி உரை (G.O.) மட்டுமே இதில் உள்ளது; உங்கள் தரவு அல்ல. 3) Mistral OCR (பிரான்ஸ்), மாற்று "
+             "வழி மட்டும்: எங்கள் சொந்த வாசிப்பான் சாதிச் சான்றிதழ், வருமானச் சான்றிதழ் அல்லது மதிப்பெண் பட்டியலைப் "
+             "படிக்க முடியாவிட்டால், அதன் மறைக்கப்பட்ட படம் அனுப்பப்படலாம். ஆதார் அட்டை, தெளிவில்லாத படங்கள், "
+             "அடையாளம் தெரியாத ஆவணங்கள் ஒருபோதும் அனுப்பப்படாது. 4) Google Gemini: அடையாளமற்ற முடிவுக் "
+             "குறியீடுகளும் (எ.கா. \"income: unknown\") அதிகாரப்பூர்வ விதி உரையும் மட்டுமே பெறும்; உங்கள் பெயர், "
+             "எண்கள், ஆவணங்கள் ஒருபோதும் அனுப்பப்படாது."),
             ("வயது", "இந்தச் சேவை 18 வயது மற்றும் அதற்கு மேற்பட்டவர்களுக்கு மட்டுமே."),
             ("உங்கள் உரிமைகள்", "இந்தியாவின் டிஜிட்டல் தனிப்பட்ட தரவுப் பாதுகாப்புச் சட்டம் 2023-இன் கீழ், எப்போது "
              "வேண்டுமானாலும் உங்கள் ஒப்புதலைத் திரும்பப் பெறலாம்: பக்கத்தை மூடினால் போதும். நாங்கள் எதையும் "

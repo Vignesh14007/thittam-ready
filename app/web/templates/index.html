@@ -239,7 +239,7 @@
     done.textContent = T.confirmed;
     form.append(button, done);
     form.addEventListener("submit", (e) => {
-      e.preventDefault();  // no page reload; the details go only to /api/check (not stored)
+      e.preventDefault();  // no page reload; the details stay in the browser until /api/report (not stored)
       r.confirmed = Object.fromEntries(new FormData(form));
       done.hidden = false;
       maybeCheck();

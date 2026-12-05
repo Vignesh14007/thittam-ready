@@ -1,0 +1,33 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free plan, Docker, Singapore (same region as Neon).
+# Secrets marked `sync: false` are typed into the Render dashboard; they are never written in this file.
+services:
+  - type: web
+    name: thittam-ready
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Neon DIRECT connection string (Connection pooling OFF), ends in ?sslmode=require. Paste as Neon shows it.
+      - key: DATABASE_URL
+        sync: false
+      # Explanations + RAG search. Without it the site still works and shows the static explanation.
+      - key: GEMINI_API_KEY
+        sync: false
+      # DPDP grievance contact shown in the footer and privacy page
+      - key: GRIEVANCE_EMAIL
+        sync: false
+      # Mistral OCR fallback: keep false until the Tamil OCR test sets the threshold; then set the key + true
+      - key: ENABLE_CLOUD_OCR
+        value: "false"
+      - key: MISTRAL_API_KEY
+        sync: false
+      # Telegram is v2: off on the website deploy
+      - key: ENABLE_TELEGRAM
+        value: "false"
+      # Only used by Telegram (hashing user IDs); Render makes a random one
+      - key: SECRET_SALT
+        generateValue: true

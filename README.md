@@ -1,611 +1,286 @@
 # Thittam Ready (திட்டம் Ready)
 
-> **An AI agent that checks if you are ready to apply for a government scheme or scholarship, before you apply.**
-> It reads your documents, finds mismatches and missing papers, checks eligibility against official rules, and tells you exactly how to fix problems, in Tamil or English, on a simple website with no login.
+> **Check your documents before you apply for a Tamil Nadu scholarship.**
+> Upload photos of your Aadhaar, community certificate, income certificate and marksheet. Thittam Ready finds
+> name / date-of-birth / gender mismatches and missing papers, checks eligibility against official government
+> rules, and gives a readiness score with a step-by-step fix plan in Tamil or English. No login, nothing stored.
 
-![status](https://img.shields.io/badge/status-in%20development-orange)
+![status](https://img.shields.io/badge/status-pilot%20ready-blue)
 ![python](https://img.shields.io/badge/python-3.11+-blue)
+![tests](https://img.shields.io/badge/tests-399%20passing-brightgreen)
+![cost](https://img.shields.io/badge/running%20cost-%E2%82%B90-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![privacy](https://img.shields.io/badge/privacy-DPDP%20aligned-purple)
 
 ---
 
-## Table of Contents
+## Contents
 
-1. [The Problem](#1-the-problem)
-2. [Existing Solutions and the Gap](#2-existing-solutions-and-the-gap)
-3. [Our Solution](#3-our-solution)
-4. [Key Features](#4-key-features)
-5. [How It Works (User Flow)](#5-how-it-works-user-flow)
-6. [System Architecture](#6-system-architecture)
-7. [Tech Stack](#7-tech-stack)
-8. [Privacy, Security and Legal Compliance](#8-privacy-security-and-legal-compliance)
-9. [Database Design](#9-database-design)
-10. [Project Structure](#10-project-structure)
-11. [Getting Started](#11-getting-started)
-12. [Evaluation](#12-evaluation)
-13. [Roadmap](#13-roadmap)
-14. [Real-World Impact](#14-real-world-impact)
-15. [Limitations](#15-limitations)
-16. [Sources](#16-sources)
-17. [Disclaimer](#17-disclaimer)
+1. [The problem](#1-the-problem)
+2. [What exists and the gap](#2-what-exists-and-the-gap)
+3. [What Thittam Ready does](#3-what-thittam-ready-does)
+4. [Architecture](#4-architecture)
+5. [Privacy design](#5-privacy-design)
+6. [Official rules and `needs_confirmation`](#6-official-rules-and-needs_confirmation)
+7. [Evaluation](#7-evaluation)
+8. [Zero-cost stack](#8-zero-cost-stack)
+9. [Run it locally](#9-run-it-locally)
+10. [Deploy (Render + Neon)](#10-deploy-render--neon)
+11. [Limitations](#11-limitations)
+12. [Roadmap](#12-roadmap)
+13. [Sources and disclaimer](#13-sources-and-disclaimer)
 
 ---
 
-## 1. The Problem
+## 1. The problem
 
-Many eligible students and families **lose government benefits not because they are ineligible, but because of small document mistakes.**
+Many eligible students lose scholarships **because of small document mistakes, not because they are ineligible.**
 
 | Evidence | Detail |
 |---|---|
-| Aadhaar mismatch rejections | In one scholarship drive, around **58,000 of 8.5 lakh+ applicants were rejected** because their Aadhaar details did not match the application. |
-| Missing certificates (Tamil Nadu) | A CAG audit (reported Sept 2026) of **9,076** TN scholarship applications found **2,569 (28%) lacked the required income or community certificate**. |
-| Common rejection causes | Name / spelling mismatch, date-of-birth mismatch, gender mismatch, Aadhaar not updated, expired certificates. |
+| Aadhaar mismatch rejections | In one scholarship drive, around **58,000 of 8.5 lakh+ applicants were rejected** because their Aadhaar details did not match the application |
+| Missing certificates (Tamil Nadu) | A CAG audit of **9,076** TN scholarship applications found **2,569 (28%) lacked the required income or community certificate** |
+| Common causes | Name spelling, date of birth, gender mismatch; expired or missing certificates |
 
-### The Tamil Nadu naming problem
-The same person's name often appears differently across documents:
+Tamil names make this worse. One student can be `S. Vignesh` on the marksheet, `VIGNESH S` on Aadhaar and
+`விக்னேஷ் செ` on the community certificate. Portals match strictly, so harmless differences get flagged and
+real mismatches are found only after rejection.
 
-| Document | Name as written |
-|---|---|
-| Marksheet | `S. Vignesh` |
-| Aadhaar | `Vignesh S` |
-| Community certificate | `Vignesh Selvam` |
+## 2. What exists and the gap
 
-Portals do strict matching, so a name that is only formatted differently gets flagged as a mismatch, or a real mismatch goes unnoticed until rejection.
-
-### Who suffers
-- First-generation college students
-- Rural families and parents who cannot read English
-- People who pay brokers or agents to apply for them
-
----
-
-## 2. Existing Solutions and the Gap
-
-| Solution | Since | What it does | What it does NOT do |
-|---|---|---|---|
-| **myScheme** (MeitY, Govt. of India) | 2022 | National scheme portal with eligibility questionnaire and AI chatbot | Does not read or verify your documents |
-| **Jugalbandi** (Microsoft + AI4Bharat) | May 2023 | WhatsApp chatbot answering scheme questions in Indian languages | Q&A only; reported hallucination issues; no document checks |
-| **Haqdarshak** | ~2016 | 7,000+ schemes, rule-based eligibility, human field agents | Relies on paid human agents; no automated document cross-checking |
-| Academic projects (2026) | 2026 | Scheme recommendation and chat | Same "finder" idea |
-
-### The gap
-> **Every tool stops at "You are eligible."**
-> No tool reads *your actual documents*, cross-checks them against each other and against scheme rules, and tells you:
-> **"Your application will be rejected because of X. Here is how to fix it."**
-
-**That is what Thittam Ready does.**
-
----
-
-## 3. Our Solution
-
-Thittam Ready is an **agentic AI system** on a **mobile-first website** ("check and forget": no login, no account, nothing personal stored). Telegram and WhatsApp are planned for v2. It:
-
-1. Accepts photos of the user's documents (Aadhaar, community certificate, income certificate, marksheet).
-2. **Masks Aadhaar immediately** on our own server, before anything else: the first 8 digits of the Aadhaar number, the first 12 digits of the VID, and the whole QR code are blacked out. It **fails closed**: if a photo looks like an Aadhaar card but no number could be masked, the photo is never sent anywhere and the user is asked to retake it.
-3. Extracts key fields (name, DOB, gender, community, income, issue date) **locally** with Tesseract (Tamil + English) and templates. Mistral OCR is used only as a fallback, on **masked** images only.
-4. **Cross-checks** fields across all documents with Tamil-aware fuzzy matching.
-5. Checks **validity** (expired certificate, missing document, income above limit).
-6. Checks **eligibility** using a **rule engine** (deterministic, no guessing).
-7. Explains results using **RAG over official Government Orders (G.O.)**, with a citation to the source page.
-8. Gives a **Readiness Score** and a **step-by-step fix plan**.
-
-### Example output
-```
-📋 Readiness for: TN BC/MBC/DNC Post-Matric Scholarship
-Score: 60% ⚠️
-
-❌ Name mismatch
-   Aadhaar: "Vignesh S"  |  Marksheet: "S. Vignesh"  |  Community cert: "Vignesh Selvam"
-   → Fix: Update Aadhaar name at an Aadhaar Seva Kendra with your birth certificate / SSLC marksheet.
-
-⚠️ Income certificate expires in 12 days
-   → Fix: Renew at your nearest e-Sevai centre before applying.
-
-✅ Community certificate valid
-✅ Income within limit (Source: G.O. Ms. No. __, page 3)
-
-Next step: Fix the 2 items above, then upload your documents again to re-check.
-```
-
----
-
-## 4. Key Features
-
-| # | Feature | Why it matters |
+| Tool | What it does | What it does not do |
 |---|---|---|
-| 1 | **Document reading (Tamil + English OCR)** | Works with real-world phone photos |
-| 2 | **Cross-document mismatch detection** | Catches the #1 cause of rejection |
-| 3 | **Tamil name normalizer** | Handles initial-first vs initial-last, spacing, transliteration |
-| 4 | **Validity checker** | Flags expired / missing certificates |
-| 5 | **Hybrid eligibility engine** | Rules decide; LLM only explains, so it can't make up eligibility |
-| 6 | **Cited answers (RAG)** | Every claim links to the official G.O. page |
-| 7 | **Readiness score + fix plan** | Clear, actionable next steps |
-| 8 | **Fail-closed Aadhaar masking** ✅ built | Aadhaar, VID and QR hidden on our server; unsure photos never leave it |
-| 9 | **Privacy-first design** | No login, nothing personal stored, consent + 18+ check before upload |
-| 10 | **Tamil + English website** | Works on any phone browser, camera upload, no app to install |
+| **myScheme** (MeitY) | Scheme finder + eligibility questions | Does not read your documents |
+| **Jugalbandi** (Microsoft + AI4Bharat) | Scheme Q&A chatbot in Indian languages | No document checks |
+| **Haqdarshak** | Rule-based eligibility + paid field agents | No automated document cross-checking |
 
-### Schemes covered in v1
-1. Tamil Nadu BC / MBC / DNC Post-Matric Scholarship
-2. Post-Matric Scholarship for SC / ST students
-3. Pudhumai Penn (Moovalur Ramamirtham Ammaiyar Higher Education Assurance Scheme)
+**Every tool stops at "you are eligible".** None reads *your* documents, cross-checks them and says
+*"this will be rejected because of X; here is how to fix it"*. That is the gap Thittam Ready fills.
 
-More schemes can be added by adding a rules file + the official G.O. PDF.
+## 3. What Thittam Ready does
 
----
+**Channel: a mobile-first website, "check and forget".** No login, no account, no cookies. Tick two boxes
+(consent + "I am 18 or older"), upload up to 5 photos, confirm what was read, get the report, close the page.
+Telegram bot code exists in `app/bot/` but is **off** (v2).
 
-## 5. How It Works (User Flow)
+1. **Masks Aadhaar first**, on our server, in memory: the first 8 digits of the number, the first 12 of a VID
+   and the whole QR code are blacked out. Unsure photos **fail closed**: they never leave the server.
+2. **Reads the documents locally** with Tesseract (`eng+tam`) + per-document templates: document type, name,
+   DOB, gender, community, income, issue date.
+3. **You confirm** the details on an editable form (human-in-the-loop). Edits stay in your browser.
+4. **Cross-checks** names (Tamil-aware), DOB and gender across documents; finds missing documents.
+5. **Checks eligibility** with a deterministic rule engine. Every rule cites an official `*.gov.in` page.
+6. **Explains** the result with Gemini + RAG over the saved official texts. Gemini sees only anonymous codes.
+7. **Report:** readiness score, status, and a fix plan (❌ → ⚠️ → to confirm) in English + Tamil, each step
+   with an official link. "Print / Save as PDF" and "Add deadline to calendar" (`.ics`) are made in the browser.
+
+**Schemes in v1:** TN BC/MBC/DNC Post-Matric Scholarship · Post-Matric Scholarship for SC/ST · Pudhumai Penn.
+
+## 4. Architecture
+
+One FastAPI app, two **LangGraph** runs. The user checks the details *between* them, so there is no
+LangGraph checkpointer: it would keep names on the server while the user reads the form. The confirmed
+details live only in the browser, which sends them back for Run B.
 
 ```mermaid
 flowchart TD
-    A[User opens the website on a phone] --> B[Consent notice in Tamil + English]
-    B -->|Tick 'I agree' + 'I am 18+'| D[Upload up to 5 photos - camera or gallery]
-    D --> E[Aadhaar masking in server memory<br/>number, VID and QR blacked out]
-    E -->|Aadhaar words but no number masked| R[needs_review: photo never leaves the server<br/>'Please retake a clearer photo']
-    E -->|Masked OK| F[Local Tesseract eng+tam + templates<br/>Mistral OCR fallback on masked image]
-    F --> G[Photos deleted from memory]
-    G --> H[Cross-document matching]
-    H --> I[Validity check]
-    I --> J[Rule engine eligibility check]
-    J --> K[RAG explanation with G.O. citations]
-    K --> L[Readiness score + fix plan]
-    L --> M[User closes the page: nothing is kept]
-```
+    U([Phone browser<br/>consent + 18+ ticked]) -->|"POST /api/extract<br/>≤5 JPG/PNG, kept in RAM"| M
 
-> ✅ Built so far: consent page, upload, Aadhaar masking (steps up to E/R). The rest is in progress, see the [Roadmap](#13-roadmap).
-
----
-
-## 6. System Architecture
-
-```mermaid
-flowchart LR
-    subgraph Channel
-        WEB[Website<br/>Jinja2 + Tailwind, Tamil/English]
-        TG[Telegram Bot<br/>v2, off by default]
+    subgraph A["Run A · once per photo"]
+        M["mask<br/>Tesseract eng+tam+hin + OpenCV<br/>Aadhaar · VID · QR blacked out"]
+        M -->|needs_review| R["retake<br/>photo never leaves the server"]
+        M --> X["extract<br/>doc type + fields from the same OCR text"]
+        X -->|"low confidence, not Aadhaar,<br/>cloud OCR switched on"| C["Mistral OCR<br/>masked image only"]
+        X --> F["editable form"]
+        C --> F
     end
 
-    subgraph Backend[FastAPI Backend on Render free]
-        API[API Layer<br/>POST /api/mask]
-        PII[Aadhaar shield - local, in memory<br/>Tesseract + OpenCV<br/>number + VID + QR, fail closed]
-        AG[LangGraph Agent]
+    F -->|"user confirms<br/>(edits stay in the browser)"| B0
+
+    subgraph B["Run B · POST /api/report (JSON, no images)"]
+        B0["compare<br/>name · DOB · gender"] --> B1["validity<br/>missing · expiry"]
+        B1 --> B2["eligibility<br/>rule engine, rules/*.yaml"]
+        B2 --> B3["explain<br/>Gemini + pgvector RAG<br/>anonymous codes only"]
+        B3 --> B4["report<br/>score · status · fix plan"]
     end
 
-    subgraph Agent_Nodes[LangGraph Nodes]
-        N1[Extract Node<br/>local Tesseract eng+tam + templates<br/>Mistral OCR fallback, masked only]
-        N2[Match Node<br/>RapidFuzz + Tamil normalizer]
-        N3[Validity Node]
-        N4[Eligibility Node<br/>Rule engine]
-        N5[Explain Node<br/>Gemini Flash + RAG<br/>Groq fallback<br/>anonymous results only]
-        N6[Report Node]
-    end
-
-    subgraph Data[Neon free Postgres]
-        PG[(PostgreSQL<br/>scheme rules)]
-        VEC[(pgvector<br/>G.O. PDF chunks)]
-    end
-
-    UR[UptimeRobot<br/>pings /health]
-
-    WEB --> API --> PII --> AG
-    TG -.-> API
-    AG --> N1 --> N2 --> N3 --> N4 --> N5 --> N6
-    N4 <--> PG
-    N5 <--> VEC
-    N6 --> WEB
-    UR -.-> API
+    B4 --> P([Page shows report<br/>with the user's own values added locally])
+    B3 <-.->|public G.O. text only| N[("Neon Postgres + pgvector<br/>Singapore")]
+    R --> P
 ```
 
-### Design principles
-- **Mask before anything else:** Aadhaar numbers, VIDs and QR codes are found (Tesseract, OpenCV QR detector) and blacked out (OpenCV) in our server's memory. Nothing is written to disk.
-- **Fail closed:** any 12-digit group is masked even if its Verhoeff checksum fails (OCR may misread a digit). If a photo has Aadhaar words but no number could be masked, it is flagged `needs_review` and **never leaves the server**, not even back to the browser.
-- **Local first:** fields are read with local Tesseract. Only if that fails does the **masked** image go to Mistral OCR.
-- **No personal data to free-tier LLMs:** Gemini only receives scheme rules and anonymous results such as `name_match: fail`, never names or document text.
-- **Rules decide, LLM explains:** eligibility is decided by deterministic rules. The LLM only turns results into simple Tamil/English with citations.
-- **Check and forget:** no login and no account. Photos live only in memory during the check. Nothing personal is stored.
-- **Zero cost:** every service is free or a free tier.
+**Hosting:** Render free web service (Docker, Singapore, 1 worker) · Neon free Postgres (Singapore) ·
+UptimeRobot pings `/health` every 5 minutes so the free instance doesn't sleep.
 
----
+| Endpoint | Purpose |
+|---|---|
+| `GET /`, `GET /privacy` | Page and privacy policy (`?lang=ta` for Tamil) |
+| `POST /api/extract` | Run A. Form: `consent=yes`, `adult=yes`, `files` (1–5 JPG/PNG, ≤5 MB each) |
+| `POST /api/report` | Run B. JSON of confirmed fields + page answers (course level, college type …) |
+| `GET /health` | Render health check + UptimeRobot |
 
-## 7. Tech Stack
+**Score:** 100 − 25 per ❌ − 10 per ⚠️ (an *unknown* rule costs nothing; any *not eligible* → 0 with a banner).
+**Status:** not_eligible › fix_needed › check_needed › to_confirm › ready.
 
-| Layer | Technology | Purpose | Cost |
-|---|---|---|---|
-| Agent orchestration | **LangGraph 1.2** | Multi-step agent with state, retries, human-in-the-loop | Free |
-| Aadhaar shield | **Tesseract** (local, `eng+tam`) + **OpenCV** (mask + QR detector) + Verhoeff check | Hides Aadhaar number, VID and QR in memory; fails closed | Free |
-| Document OCR (main) | **Tesseract** (local, `eng+tam`) + template/regex extraction | Reads fields on our own server | Free |
-| Document OCR (fallback) | **Mistral OCR** free plan | Only when local OCR fails; **masked images only** | Free tier |
-| Reasoning / explanation | **Gemini Flash API** | Tamil/English explanations from scheme rules + anonymous results only | Free tier |
-| RAG embeddings | **Gemini embeddings** | Embeds public G.O. PDFs | Free tier |
-| Fallback LLM | **Groq** (Zero Data Retention on) | Text-only backup when Gemini is down | Free tier |
-| PII filter | **Microsoft Presidio** | Removes other personal IDs from text | Free |
-| Name matching | **RapidFuzz** + Tamil transliteration | Fuzzy, Tamil-aware name comparison | Free |
-| Database | **Neon** free Postgres + **pgvector** | Scheme rules + G.O. embeddings (no personal data) | Free tier |
-| Backend | **FastAPI** + **Jinja2** | Website, `/api/mask`, health check | Free |
-| Frontend | **Tailwind CSS** (Play CDN for now) + plain JavaScript | Mobile-first Tamil/English page | Free |
-| Channel (v2) | **Telegram Bot API** (python-telegram-bot 22) | Optional extra channel, off by default | Free |
-| Containerisation | **Docker + Docker Compose** | Local Postgres + one-command setup | Free |
-| Deployment | **Render** free web service + **UptimeRobot** ping on `/health` | Hosting; UptimeRobot keeps it awake | Free |
-| Testing | **pytest** | Unit, API and masking tests (fake documents only) | Free |
-
----
-
-## 8. Privacy, Security and Legal Compliance
-
-This project handles identity documents, so privacy is a **core feature, not an add-on**.
-
-### Laws and rules followed
-
-| Rule | Requirement | How Thittam Ready complies |
-|---|---|---|
-| **Digital Personal Data Protection (DPDP) Act, 2023 + DPDP Rules, 2025** | Rules notified 14 Nov 2025; consent, notice and security duties apply from 13 May 2027 | Followed **from day one**: clear Tamil + English consent notice, purpose limitation, data minimisation (nothing personal stored), privacy policy page and a grievance contact |
-| **Aadhaar Act 2016, Section 29 + UIDAI Offline Verification rules** | Entities must not collect/store Aadhaar numbers; stored copies must be masked and irretrievable | Users are asked to upload **Masked Aadhaar** (only last 4 digits visible). If a full number is detected, the first 8 digits are **blacked out in memory before any processing**, plus the VID's first 12 digits and the QR code. Aadhaar numbers are **never stored** |
-| **DPDP Act, Section 9 (children)** | Under-18 data needs verifiable parental consent | **v1 is for 18+ users only**: the upload stays locked until the user ticks "I am 18+", and the server checks it too. Parent-consent flow planned for v2 |
-| **AI provider terms** | Free-tier Gemini requests may be used to improve Google products, and its terms forbid sending personal info | **No personal data goes to Gemini**: only scheme rules and anonymous results (e.g. `name_match: fail`). Masked images go to Mistral OCR only as a fallback, and `needs_review` images never go anywhere. Groq runs with Zero Data Retention on |
-
-### The 5 golden rules
-1. **Mask first:** Aadhaar number, VID and QR code are blacked out on our server before anything else.
-2. **Don't keep documents:** photos stay in memory only and are dropped right after the check. Nothing is written to disk.
-3. **Consent first:** a clear Tamil + English notice. Upload stays locked until the user agrees.
-4. **18+ only in v1.**
-5. **Fail closed:** an image with `needs_review=true` never leaves the server.
-
-### Security measures
-- HTTPS for all traffic
-- No login, no accounts, no cookies: nothing personal to leak
-- Uploads checked by their real file bytes (JPG/PNG only), max 5 photos × 5 MB
-- Uploads kept in RAM (Starlette's default would write files over 1 MB to disk, so we turned that off; a test checks it)
-- Logs contain only counts, never images, file names or text read from documents
-- Secrets in environment variables, never in code
-- Telegram (v2): user IDs stored only as salted hashes, `/delete` command, auto-delete after 30 days of inactivity
-
----
-
-## 9. Database Design
-
-```mermaid
-erDiagram
-    USERS ||--o{ CHECKS : runs
-    USERS ||--o{ REMINDERS : sets
-    USERS ||--o{ AUDIT_LOG : generates
-    SCHEMES ||--o{ SCHEME_RULES : has
-    SCHEMES ||--o{ SCHEME_CHUNKS : has
-    SCHEMES ||--o{ CHECKS : evaluated_in
-    CHECKS ||--o{ CHECK_ITEMS : contains
-
-    USERS {
-        uuid id PK
-        string telegram_id_hash
-        string language
-        boolean age_18_confirmed
-        timestamp consent_at
-        timestamp last_active_at
-    }
-    SCHEMES {
-        uuid id PK
-        string name
-        string name_ta
-        string department
-        date application_deadline
-        string official_url
-    }
-    SCHEME_RULES {
-        uuid id PK
-        uuid scheme_id FK
-        jsonb rule
-        string source_go
-        int source_page
-    }
-    SCHEME_CHUNKS {
-        uuid id PK
-        uuid scheme_id FK
-        text content
-        vector embedding
-        int page
-    }
-    CHECKS {
-        uuid id PK
-        uuid user_id FK
-        uuid scheme_id FK
-        int readiness_score
-        timestamp created_at
-    }
-    CHECK_ITEMS {
-        uuid id PK
-        uuid check_id FK
-        string item_type
-        string status
-        text fix_instruction
-        string citation
-    }
-    REMINDERS {
-        uuid id PK
-        uuid user_id FK
-        string reminder_type
-        date remind_on
-    }
-    AUDIT_LOG {
-        uuid id PK
-        uuid user_id FK
-        string action
-        timestamp at
-    }
-```
-
-> **No table stores document images, full Aadhaar numbers, or raw OCR text.**
->
-> The website stores **nothing about users**. Only `SCHEMES`, `SCHEME_RULES` and `SCHEME_CHUNKS` (public
-> government data) are used by the website. `USERS`, `CHECKS`, `REMINDERS` and `AUDIT_LOG` exist only for
-> the optional Telegram channel (v2).
-
----
-
-## 10. Project Structure
-
-✅ = built, ⬜ = planned
+### Code map
 
 ```
-thittam-ready/
-├── app/
-│   ├── main.py                  # ✅ FastAPI entry point; Telegram starts only if ENABLE_TELEGRAM=true
-│   ├── config.py                # ✅ Settings from environment variables
-│   ├── purge.py                 # ✅ Daily cleanup of inactive Telegram users
-│   ├── web/
-│   │   ├── routes.py            # ✅ GET /, GET /privacy, POST /api/mask
-│   │   ├── texts.py             # ✅ All website text in English + Tamil
-│   │   └── templates/           # ✅ base.html, index.html (3 steps), privacy.html
-│   ├── privacy/
-│   │   ├── aadhaar_mask.py      # ✅ Verhoeff check, mask_text, mask_image (number + VID + QR, fail closed)
-│   │   ├── consent.py           # ✅ Telegram consent texts + salted ID hash
-│   │   └── pii_filter.py        # ⬜ Presidio-based PII removal
-│   ├── bot/
-│   │   └── telegram_handler.py  # ✅ Telegram bot (v2, off by default)
-│   ├── db/
-│   │   ├── models.py            # ✅ SQLAlchemy models
-│   │   ├── session.py           # ✅ DB connection
-│   │   └── users.py             # ✅ Telegram user create / consent / delete / purge
-│   ├── agent/
-│   │   ├── graph.py             # ⬜ LangGraph workflow definition
-│   │   ├── state.py             # ⬜ Agent state schema
-│   │   └── nodes/
-│   │       ├── extract.py       # ⬜ Local Tesseract + templates; Mistral OCR fallback (masked only)
-│   │       ├── match.py         # ⬜ Cross-document matching
-│   │       ├── validity.py      # ⬜ Expiry / missing document checks
-│   │       ├── eligibility.py   # ⬜ Rule engine
-│   │       ├── explain.py       # ⬜ RAG + Gemini explanation
-│   │       └── report.py        # ⬜ Readiness score + fix plan
-│   ├── matching/
-│   │   └── tamil_name.py        # ⬜ Tamil name normalizer + fuzzy matcher
-│   └── rag/
-│       ├── ingest.py            # ⬜ Load G.O. PDFs → chunks → pgvector
-│       └── retrieve.py          # ⬜ Retrieval with page citations
-├── rules/
-│   ├── tn_bc_mbc_scholarship.yaml
-│   ├── post_matric_sc_st.yaml
-│   └── pudhumai_penn.yaml
-├── data/
-│   └── go_pdfs/                 # Official Government Order PDFs
-├── eval/
-│   ├── test_cases/              # 50 synthetic document sets (no real personal data)
-│   └── run_eval.py              # Accuracy report
-├── tests/                       # ✅ 89 tests: masking, website + API, Telegram flow, consent, users
-├── docker-compose.yml
-├── Dockerfile
-├── .env.example
-├── requirements.txt
-└── README.md
+app/
+  agent/graph.py, final_report.py   LangGraph Run A + Run B, score, status, fix plan
+  privacy/aadhaar_mask.py           Verhoeff check, number/VID/QR masking, the only OCR run
+  extract/                          doctype.py, fields.py (templates), pipeline.py, cloud_ocr.py (Mistral, off)
+  matching/                         tamil_name.py (normaliser + RapidFuzz), compare.py, validity.py
+  eligibility/                      engine.py (rule engine), messages.py (EN/TA static texts)
+  rag/                              store.py (chunks + pgvector), gemini.py, ingest.py, explain.py
+  web/                              routes.py, texts.py (EN + TA), ratelimit.py, templates/
+  bot/, db/users.py, purge.py       Telegram v2 only (off)
+rules/*.yaml, rules/sources.md      scheme rules with official quotes; list of every source
+data/go_pdfs/*.txt                  saved official texts (RAG + quote checks)
+eval/                               fake-document generator + 3 evaluation scripts
 ```
 
-### Example rule file (`rules/tn_bc_mbc_scholarship.yaml`)
+## 5. Privacy design
+
+| Rule | How it is enforced |
+|---|---|
+| **Mask first** (Aadhaar Act s.29, UIDAI rules) | Every 4-4-4 / 12-digit group is masked even if the Verhoeff checksum fails; 16-digit VIDs lose 12 digits; QR codes are fully blacked out. The full number never leaves the server |
+| **Fail closed** | Aadhaar words but no number masked → `needs_review`: the image goes nowhere, not even back to the browser |
+| **Aadhaar never goes to the cloud** | Mistral OCR gets only masked community / income / marksheet images with `needs_review=false`. Aadhaar, `unknown` documents and any page with an Aadhaar word are never sent |
+| **Nothing stored** | Uploads are kept in RAM (Starlette's spill-to-disk is turned off; a test fails if anything touches disk). No table holds images, Aadhaar numbers, names or OCR text |
+| **Gemini gets codes, not people** | Only `anonymous_facts` (e.g. `income: unknown`) + official rule text. Tests check no name, DOB or income reaches it. Any error → static text |
+| **No tracing** | LangSmith tracing is forced off; logs hold step names, timings and counts only |
+| **Consent + 18+** | DPDP Act 2023 + Rules 2025 followed now (main duties apply from 13 May 2027). Upload stays locked until both boxes are ticked; the server checks too. Under-18 needs parental consent → v2 |
+| **Abuse limit** | 10 uploads / 10 min per IP, keyed by an HMAC whose key changes on every restart (RAM only) |
+
+**Where data is processed** (also on the privacy page, EN + TA): Render server in Singapore (photos, in memory) ·
+Neon in Singapore (public rule text only) · Mistral OCR, France (fallback, masked non-Aadhaar images, off by
+default) · Google Gemini (anonymous codes only). Grievance contact: `GRIEVANCE_EMAIL`, shown in the footer.
+
+## 6. Official rules and `needs_confirmation`
+
+**Rule: never guess a limit.** Every condition in `rules/*.yaml` has:
+
 ```yaml
-scheme: TN BC/MBC/DNC Post-Matric Scholarship
-source_go: "G.O. Ms. No. __"   # fill from official G.O.
-required_documents:
-  - community_certificate
-  - income_certificate
-  - marksheet
-  - masked_aadhaar
-rules:
-  - field: community
-    in: [BC, MBC, DNC]
-    source_page: 2
-  - field: annual_family_income
-    max: 0                       # fill exact limit from official G.O.
-    source_page: 3
-  - field: income_certificate.issue_date
-    valid_for_months: 12         # confirm from official G.O.
+- code: income
+  field: annual_income
+  when: {community: [BC]}
+  check: max            # one_of | max | no_limit | not_offered | not_asked
+  value: 250000
+  source_url: https://bcw.tn.gov.in/sub_page/8
+  source_quote: "Backward Classes -Parental annual income should not exceed Rs.2.50 lakh."
+  source_type: typed    # typed | scanned_ocr
+  verified_on: "2026-12-05"
+  status: verified      # verified | needs_confirmation (+ conflict text)
 ```
 
-> ⚠️ All rule values must be filled from the **latest official G.O.** Never guess limits.
+- **Only `*.gov.in` sources.** Private portals, news sites and blogs are refused by the loader.
+- **Every quote is checked:** a test confirms each `source_quote` really appears in the saved official text in `data/go_pdfs/`.
+- **Scanned G.O.s are not trusted alone.** A number read by OCR from a scan stays `needs_confirmation` unless the same number is in a typed official text (`also_in`).
+- **`needs_confirmation` is always `unknown`**, never eligible or not eligible. The user sees what it depends on and "confirm with your college scholarship cell or the official portal" (EN + TA).
+- **Deadlines** only appear with an official source. None has been found yet, so the calendar button stays hidden.
+- `rules/sources.md` lists all 26 saved sources, plus the conflicts and gaps found (e.g. pudhumaipenn.tn.gov.in was unreachable on 5 Dec 2026).
 
----
+## 7. Evaluation
 
-## 11. Getting Started
+All tests use **synthetic documents and names only**. The labelled sets are frozen: the code is not tuned to them.
 
-### Prerequisites
-- Python 3.11+
-- Docker + Docker Compose (for the local Postgres database)
-- **Tesseract OCR with English + Tamil** (needed for Aadhaar masking):
-  - Fedora: `sudo dnf install tesseract tesseract-langpack-tam` (optional Hindi: `tesseract-langpack-hin`)
-  - Ubuntu/Debian: `sudo apt install tesseract-ocr tesseract-ocr-tam` (optional Hindi: `tesseract-ocr-hin`)
-- Later phases: free API keys for Mistral, Gemini (Google AI Studio) and Groq
+| What | Script | Result (5 Dec 2026) |
+|---|---|---|
+| Document reading: 24 fake photos (clean, blurred, rotated; EN + TA) | `python -m eval.run_extract_eval` | doc type **100%**, fields **98.6%** (71/72) |
+| Name matching: 60 labelled pairs | `python eval/run_match_eval.py` | **0 missed mismatches**, **0 false alarms**, 100% caught-or-warned, accuracy 90.0% |
+| End to end: 14 fake applicant sets (same person, mixed people, missing doc) | `python eval/run_e2e_eval.py` | correct final status **100%** (14/14), **1.24 s** per check (0.32 s per photo) |
+| Unit + API tests | `pytest` | **399 passing** |
 
-### Setup
+"Missed mismatch" = two different people marked *pass*: this must be 0, because it is the expensive error. The
+10% disagreements are all the safe kind: a true mismatch shown as ⚠️ *check* instead of ❌, or a Tamil-vs-English
+spelling of the same name shown as ⚠️ (`cross_script` floor). Timing is on a laptop and varies with load (a
+re-run on the same day gave 1.44 s).
+
+**Memory on the 512 MB Render free plan** (Docker image limited to 512 MB, measured with `docker stats` and the
+kernel's `memory.peak`): idle 118 MiB · one full check 185 MiB · 3 checks at once 247 MiB · worst case of 2
+users × 12-megapixel photos at once **324 MiB**, no out-of-memory kill.
+
+## 8. Zero-cost stack
+
+| Job | Tool | Cost |
+|---|---|---|
+| Web app | FastAPI + Jinja2 + Tailwind (Play CDN) + plain JS | free |
+| Agent flow | LangGraph 1.2 | free |
+| Aadhaar masking + OCR | Tesseract 5 (`eng`, `tam`, `hin`) + OpenCV, on our server | free |
+| OCR fallback | Mistral OCR free plan: masked non-Aadhaar images, **off by default** | free tier |
+| Name matching | own Tamil→Latin table + sound key + RapidFuzz | free |
+| Explanations + embeddings | Gemini Flash-Lite + `gemini-embedding-001` (768-dim), anonymous codes + public text only | free tier |
+| Vector store | Neon Postgres + pgvector (Singapore) | free tier |
+| Hosting | Render free web service (Docker, Singapore) + UptimeRobot ping | free |
+| Tests / eval | pytest on SQLite, synthetic documents | free |
+
+## 9. Run it locally
+
+Needs Python 3.11+, Docker, and Tesseract with Tamil
+(Fedora: `sudo dnf install tesseract tesseract-langpack-tam tesseract-langpack-hin`;
+Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-tam tesseract-ocr-hin`).
+
 ```bash
-# 1. Clone
-git clone https://github.com/Vignesh14007/thittam-ready.git
-cd thittam-ready
-
-# 2. Environment variables
-cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"   # paste as SECRET_SALT in .env
-
-# 3. Python environment
-python -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/Vignesh14007/thittam-ready.git && cd thittam-ready
+cp .env.example .env                       # set GEMINI_API_KEY for explanations (optional)
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# 4. Start only the database
-docker compose up -d db
-
-# 5. Run the app
-uvicorn app.main:app --reload
-# Open http://localhost:8000 (add ?lang=ta for Tamil)
-
-# 6. Run tests (uses SQLite + fake documents, no database needed)
-pytest
+docker compose up -d db                    # Postgres + pgvector
+python -m app.rag.ingest                   # once: embed the official texts (needs GEMINI_API_KEY)
+uvicorn app.main:app --reload              # http://localhost:8000  (?lang=ta for Tamil)
+pytest                                     # SQLite + fake documents, no database or API keys needed
 ```
 
-> Run `uvicorn` from the project folder: the app reads `.env` from the folder you start it in.
+Without `GEMINI_API_KEY` or a database, everything still works: the explanation falls back to the static
+EN/TA text. Test only with fake documents (`python -m eval.generate_fakes`), never real ones.
 
-### `.env.example`
-```env
-SECRET_SALT=
-DATABASE_URL=postgresql+psycopg://thittam:thittam@localhost:5432/thittam
-GRIEVANCE_EMAIL=grievance@example.com   # shown on the website; replace before launch
-DATA_RETENTION_DAYS=30
+## 10. Deploy (Render + Neon)
 
-# Telegram (optional, v2): starts only if ENABLE_TELEGRAM=true AND a token is set
-ENABLE_TELEGRAM=false
-TELEGRAM_BOT_TOKEN=
-BOT_MODE=polling
+Step-by-step guide: **[DEPLOY.md](DEPLOY.md)** (Neon Singapore + pgvector, one-time ingest, Render Blueprint
+from `render.yaml`, environment variables, UptimeRobot).
 
-# Later phases
-MISTRAL_API_KEY=         # OCR fallback, masked images only
-GEMINI_API_KEY=          # explanations + embeddings, no personal data
-GROQ_API_KEY=            # fallback LLM, Zero Data Retention on
-```
+## 11. Limitations
 
-### Website and API
-| Route | What it does |
-|---|---|
-| `GET /` | Main page: consent + 18+ → upload photos → result. `?lang=ta` for Tamil |
-| `GET /privacy` | Privacy policy in English / Tamil, with grievance contact |
-| `POST /api/mask` | Form fields `consent=yes`, `adult=yes`, `files` (1–5 JPG/PNG, ≤ 5 MB each). Returns masked images (base64) and counts: `confirmed`, `possible`, `vids`, `qr_codes`, `needs_review`. A `needs_review` result has `image: null` |
-| `GET /health` | For UptimeRobot / Render health checks |
+- **Guidance only.** The department decides; the report says so and links the official page.
+- **Some rules are `needs_confirmation`**: official pages disagree, are scans, or were unreachable, so those checks answer *unknown*. Rules change with each new G.O. and must be updated by hand.
+- **No confirmed validity periods or deadlines yet:** the expiry check is skipped and the calendar button is hidden until an official source is found.
+- **OCR limits:** very blurry, dark or folded photos fail; masking then fails closed (retake). Over-masking: any 12- or 16-digit number is hidden. Dense or damaged QR codes may be missed by OpenCV.
+- **Tamil names are hard:** Tamil-vs-English spellings of the same name are shown as ⚠️ *check*, never ✅, by design.
+- **Only tested on synthetic documents** so far; real-world accuracy will be measured in the pilot. The Mistral fallback threshold (`LOW_CONFIDENCE = 0.6`) is a placeholder until a Tamil OCR test on real-like scans.
+- **Render free is slow:** 0.1 CPU, and it sleeps when idle (UptimeRobot keeps it awake). A check that takes ~4 s on a laptop can take ~20 s there; 12-megapixel photos take longer.
+- **v1:** 3 Tamil Nadu schemes, 18+ only, Tamil + English, website only.
 
-Try the API with a **fake** test image (never a real document):
-```bash
-curl -F consent=yes -F adult=yes -F files=@fake_test_card.png http://localhost:8000/api/mask
-```
+## 12. Roadmap
 
-### Telegram bot (optional, v2)
-Set `ENABLE_TELEGRAM=true` and `TELEGRAM_BOT_TOKEN` (from @BotFather) in `.env`, then restart. Commands:
-`/start` (consent + 18+), `/check`, `/lang`, `/help`, `/delete`. Run `python -m app.purge` daily to remove
-inactive Telegram users.
-
----
-
-## 12. Evaluation
-
-Tested on **50 synthetic document sets** (no real personal data), including tricky cases: initial-first names, transliteration differences, expired certificates, blurry photos.
-
-| Metric | Target | Result |
+| Phase | What | Status |
 |---|---|---|
-| Field extraction accuracy | ≥ 90% | _TBD_ |
-| Mismatch detection precision | ≥ 90% | _TBD_ |
-| Mismatch detection recall | ≥ 90% | _TBD_ |
-| Eligibility decision accuracy | 100% (rule-based) | _TBD_ |
-| Citation correctness | ≥ 95% | _TBD_ |
-| Aadhaar masking success | 100% | _TBD_ |
-| Avg. response time | < 15 s | _TBD_ |
+| 0–1 | FastAPI website, consent + 18+, in-memory upload, fail-closed Aadhaar masking | ✅ |
+| 2 | Local OCR + templates, doc-type detection, editable confirm form, Mistral fallback (off) | ✅ |
+| 3 | Tamil-aware name matching, DOB / gender / missing-doc checks | ✅ |
+| 4 | Official-source rules, rule engine, pgvector RAG + Gemini explanations | ✅ |
+| 5 | LangGraph Run A / B, readiness score, fix plan, print, `.ics`, rate limit | ✅ |
+| 6 | Deploy (Render + Neon + UptimeRobot), Tamil OCR fallback test, pilot with 20–50 students | ⬜ in progress |
 
-```bash
-python eval/run_eval.py
-```
+**v2+:** Telegram channel (code ready, off) · parent consent for under-18 · Tamil voice · DigiLocker ·
+more schemes · helper view for college NSS / NGO volunteers.
 
----
+Deadline reminders are done by the **"Add to calendar" (.ics) button** in the browser, so no server-side
+reminder service, contact details or scheduled jobs are needed. That keeps the site check-and-forget.
 
-## 13. Roadmap
+## 13. Sources and disclaimer
 
-**Main channel: the website, "check and forget".** No login and no account. Uploads are processed in
-memory and deleted after the check, and nothing personal is stored. Telegram bot code is kept but switched
-off (`ENABLE_TELEGRAM=false`) until v2.
-
-| Week | Milestone | Status |
-|---|---|---|
-| 1 | Repo setup, FastAPI, consent flow, DB schema (+ Telegram bot code, now off) | ✅ code ready |
-| 1b | Website: mobile-first page (Tamil/English), consent + 18+ gate, camera/gallery upload, privacy policy + grievance contact | ✅ done |
-| 2 | Aadhaar shield: Verhoeff check, number + VID + QR masking, fail closed (`needs_review`), in memory, `POST /api/mask` | ✅ done (89 tests) |
-| 2b | PII filter (Presidio) for other IDs in text | ⬜ |
-| 3 | Local Tesseract (`eng+tam`) + template/regex extraction; Mistral OCR fallback on masked images | ⬜ |
-| 4 | Tamil name normalizer + cross-document matching | ⬜ |
-| 5 | Rule engine + 3 scheme rule files from official G.O.s | ⬜ |
-| 6 | RAG over G.O. PDFs with page citations + Gemini explanations | ⬜ |
-| 7 | Readiness score + fix plan on the website, LangGraph wiring | ⬜ |
-| 8 | Evaluation on 50 test cases, deploy (Render + Neon + UptimeRobot), pilot with real students | ⬜ |
-
-### Future (v2+)
-- Telegram bot channel (code already in `app/bot/`; turn on with `ENABLE_TELEGRAM=true`)
-- WhatsApp channel
-- Tamil voice in/out
-- Opt-in deadline reminders (needs storing a contact, so not part of "check and forget")
-- Parent-consent flow for school students (under 18)
-- DigiLocker integration for verified documents
-- More schemes (central + other states)
-- Volunteer dashboard for college NSS / NGO helpers
-
----
-
-## 14. Real-World Impact
-
-- **Finds mistakes before applying**, not after rejection
-- **Saves money:** no broker or agent fees
-- **Saves time:** fewer repeated trips to e-Sevai centres
-- **Works in Tamil**, on any phone browser, with no app or login
-- **More eligible people actually receive benefits**
-
-### Pilot tracking
-| Metric | Count |
-|---|---|
-| Students who used it | _TBD_ |
-| Problems found before applying | _TBD_ |
-| Problems fixed | _TBD_ |
-
-### Project highlights
-1. Existing tools say *"you are eligible"*. Thittam Ready says *"you will be rejected because of X, here is the fix"*.
-2. Targets a measured problem: **58,000** rejections from Aadhaar mismatch in a single scholarship drive.
-3. **Hybrid AI:** rules decide, the LLM explains, so eligibility can't be made up.
-4. **Privacy by design:** Aadhaar number, VID and QR masked in memory before anything else, and it **fails closed** (unsure photos never leave the server). No login, nothing personal stored. DPDP and UIDAI aligned.
-5. **Solves the Tamil naming problem** with Tamil-aware fuzzy matching.
-6. **Measured, not assumed:** evaluated on a 50-case test set.
-
----
-
-## 15. Limitations
-
-- It gives guidance only; final eligibility is always decided by the government department.
-- Rules must be updated manually when a new G.O. is issued.
-- OCR accuracy drops on very blurry or damaged photos. Masking then fails closed: the user is asked to retake the photo.
-- Over-masking: any 12- or 16-digit number is hidden, even if it isn't an Aadhaar or VID.
-- Very dense or blurry QR codes may not be detected by OpenCV.
-- Hindi keyword detection (आधार) needs the Tesseract Hindi language pack.
-- v1 supports only 3 Tamil Nadu schemes and users aged 18+.
-
----
-
-## 16. Sources
-
-- myScheme (MeitY): https://www.myscheme.gov.in/about
-- Jugalbandi (Microsoft): https://news.microsoft.com/en-in/features/with-help-from-next-generation-ai-indian-villagers-gain-easier-access-to-government-services/
-- Jugalbandi accuracy issues (Reuters via Yahoo): https://malaysia.news.yahoo.com/microsoft-backed-indian-group-aims-150441750.html
+- Official scheme sources: see [`rules/sources.md`](rules/sources.md) (all `*.gov.in`, fetched 5 Dec 2026)
+- myScheme: https://www.myscheme.gov.in/about
+- Jugalbandi: https://news.microsoft.com/en-in/features/with-help-from-next-generation-ai-indian-villagers-gain-easier-access-to-government-services/
 - Haqdarshak (MIT Solve): https://solve.mit.edu/challenges/2024-global-economic-prosperity-challenge/solutions/88121
 - Aadhaar mismatch rejections: https://www.inkl.com/news/students-stage-protest-over-scholarship-process
 - CAG audit of TN scholarships (Careers360): https://news.careers360.com/pms-scholarship-pre-post-matric-cag-audit-50-pc-tamil-nadu-schools-ssp-tnega-scheme-sc-st-students-fund-use-36000-delay-duplicate/amp
-- Aadhaar validation failure reasons: https://news.careers360.com/over-2-lakh-students-in-maharashtra-fail-aadhaar-card-validation-no-denial-of-samagra-shiksha-pm-poshan-schemes-scholarships-govt/amp
 - DPDP Rules 2025 (PIB): https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf
 - UIDAI Masked Aadhaar: https://www.uidai.gov.in/283-faqs/aadhaar-online-services/e-aadhaar/1887-what-is-masked-aadhaar.html
 - UIDAI Do's and Don'ts for Offline Verification: https://www.uidai.gov.in/images/DosandDon_ts_for_Offline_Verification_Seeking_entities.pdf
-- DPDP and children's data: https://techpolicy.press/parental-consent-is-a-conundrum-for-online-child-safety
+
+Thittam Ready is an independent student project. It is **not affiliated with or endorsed by** the Government of
+India, the Government of Tamil Nadu, UIDAI or any department. It gives guidance only and is not legal advice.
 
 ---
 
-## 17. Disclaimer
-
-Thittam Ready is an independent student project. It is **not affiliated with or endorsed by** the Government of India, the Government of Tamil Nadu, UIDAI, or any department. It provides guidance only; always confirm with the official portal or department before applying. This project is not legal advice.
-
----
-
-**Author:** V, B.Tech Information Technology, Kongu Engineering College, Erode
-**License:** MIT
+**Author:** V, B.Tech Information Technology, Kongu Engineering College, Erode · **License:** MIT

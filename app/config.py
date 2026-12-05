@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     # Telegram is an extra channel for later (v2). Off by default; the website is the main channel.
     enable_telegram: bool = False
     telegram_bot_token: str = ""
-    secret_salt: str = ""
+    secret_salt: str = ""  # Telegram only: hashes Telegram user IDs
     database_url: str = "postgresql+psycopg://thittam:thittam@localhost:5432/thittam"
 
     bot_mode: str = "polling"  # "polling" or "webhook"
@@ -27,8 +27,6 @@ class Settings(BaseSettings):
     enable_cloud_ocr: bool = False
     mistral_api_key: str = ""  # OCR fallback (masked, non-Aadhaar images only)
 
-    # later weeks
-    sarvam_api_key: str = ""  # Tamil OCR backup + voice
     gemini_api_key: str = ""  # explanations + embeddings; never personal data
     # Phase 4: free-tier model names (check https://ai.google.dev/gemini-api/docs/models if one is retired)
     gemini_model: str = "gemini-3.5-flash-lite"

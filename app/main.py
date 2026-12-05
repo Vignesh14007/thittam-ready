@@ -14,7 +14,7 @@ from telegram import Update
 
 from app.bot.telegram_handler import build_application
 from app.config import Settings, get_settings
-from app.db.session import init_db
+from app.db.session import init_db, try_init_db
 from app.web.routes import router as web_router
 
 settings = get_settings()
@@ -50,14 +50,16 @@ async def _stop_bot(bot_app) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
     app.state.bot = None
     if telegram_enabled(settings):
+        init_db()  # the bot stores consent per user: it can't run without the database
         app.state.bot = await _start_bot()
     elif settings.enable_telegram:
         logger.warning("ENABLE_TELEGRAM=true but TELEGRAM_BOT_TOKEN is empty: Telegram bot not started.")
     else:
         logger.info("Telegram bot is off (ENABLE_TELEGRAM=false). Website only.")
+    if app.state.bot is None:
+        try_init_db()  # the website keeps working if the database is asleep or down
 
     yield
 

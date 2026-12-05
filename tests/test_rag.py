@@ -1,4 +1,4 @@
-"""Phase 4: RAG store, Gemini explanation (always mocked: never the real API) and /api/eligibility."""
+"""Phase 4: RAG store, Gemini explanation (always mocked: never the real API) and the eligibility questions on the page."""
 import json
 
 import httpx
@@ -7,11 +7,9 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.config import Settings
-from app.db import session as db_session
 from app.db.models import EMBED_DIM, GoChunk
 from app.eligibility.engine import check_eligibility, default_schemes
 from app.eligibility.messages import static_explanation
-from app.rag import explain as explain_mod
 from app.rag.explain import anonymous_facts, explain
 from app.rag.store import MAX_CHARS, PAGE_BREAK, Source, chunk_text, load_sources, parse_source, save_chunks, search
 
@@ -197,48 +195,12 @@ async def test_database_error_falls_back(gemini):
     assert (await explain(scheme, result, KEY, broken))["source"] == "static"
 
 
-# ---------- POST /api/eligibility ----------
+# ---------- eligibility questions on the page ----------
 
 @pytest.fixture
 def client():
     with TestClient(main.app) as c:
         yield c
-
-
-def body(**kw):
-    b = {"consent": True, "adult": True, "lang": "en", "scheme": "sc_st_postmatric",
-         "answers": {"course_level": "ug", "community": "ST", "annual_income": 187654, "gender": "female"}}
-    return {**b, **kw}
-
-
-def test_eligibility_endpoint_static(client):
-    r = client.post("/api/eligibility", json=body())
-    assert r.status_code == 200
-    data = r.json()
-    assert (data["version"], data["result"]) == ("college", "eligible")
-    assert all(c["citation"]["source_url"] == ST_URL and c["title"] and c["text"] for c in data["conditions"])
-    assert data["explanation"]["source"] == "static"
-    assert "187654" not in r.text  # the answer never echoes the user's values
-
-
-def test_eligibility_endpoint_needs_consent_and_known_fields(client):
-    assert client.post("/api/eligibility", json=body(adult=False)).json()["detail"]["code"] == "consent_required"
-    assert client.post("/api/eligibility", json=body(scheme="nope")).json()["detail"]["code"] == "unknown_scheme"
-    # Names (or any extra field) are refused, and the error doesn't echo them.
-    bad = body(answers={"course_level": "ug", "name": "Vignesh S"})
-    r = client.post("/api/eligibility", json=bad)
-    assert r.status_code == 422 and "Vignesh" not in r.text
-    r = client.post("/api/eligibility", json=body(answers={"course_level": "phd"}))
-    assert r.status_code == 422
-
-
-def test_eligibility_endpoint_with_gemini_sends_nothing_personal(client, gemini, chunks_db, monkeypatch):
-    monkeypatch.setattr(explain_mod, "get_settings", lambda: KEY)
-    monkeypatch.setattr(db_session, "SessionLocal", chunks_db)
-    r = client.post("/api/eligibility", json=body())
-    assert r.json()["explanation"]["source"] == "gemini"
-    sent = "\n".join(gemini.bodies)
-    assert gemini.bodies and "187654" not in sent and "female" not in sent
 
 
 def test_page_has_the_two_extra_questions(client):
@@ -254,18 +216,6 @@ def test_page_has_college_type_and_first_graduate_questions(client):
     assert "முதல் பட்டதாரி" in client.get("/?lang=ta").text
 
 
-def test_eligibility_endpoint_college_type_and_help_line(client):
-    answers = {"course_level": "ug", "community": "BC", "annual_income": 120000, "first_graduate": "yes"}
-    r = client.post("/api/eligibility", json=body(scheme="bc_mbc_dnc_postmatric", lang="ta",
-                                                  answers={**answers, "college_type": "self_financing"}))
-    income = next(c for c in r.json()["conditions"] if c["code"] == "income")
-    assert income["result"] == "unknown" and "கல்வி உதவித்தொகைப் பிரிவு" in income["help"]
-    r = client.post("/api/eligibility", json=body(scheme="bc_mbc_dnc_postmatric",
-                                                  answers={**answers, "college_type": "aided"}))
-    assert r.json()["result"] == "eligible"
-    assert client.post("/api/eligibility", json=body(answers={"college_type": "private"})).status_code == 422
-
-
 def test_page_has_hidden_ug_course_and_seat_quota_questions(client):
     html = client.get("/").text
     assert 'id="ug-course-box" class="hidden' in html and 'id="seat-quota-box" class="hidden' in html
@@ -273,15 +223,3 @@ def test_page_has_hidden_ug_course_and_seat_quota_questions(client):
     assert 'courseLevel.value === "ug"' in html and 'collegeType.value === "self_financing"' in html
     ta = client.get("/?lang=ta").text
     assert "4 ஆண்டு தொழில்முறைப் படிப்பு" in ta and "நிர்வாக ஒதுக்கீடு" in ta
-
-
-def test_eligibility_endpoint_ug_course_and_seat_quota(client):
-    base = {"course_level": "ug", "community": "BC", "annual_income": 400000}
-    def result(**kw):
-        return client.post("/api/eligibility", json=body(scheme="bc_mbc_dnc_postmatric",
-                                                         answers={**base, **kw})).json()["result"]
-    assert result(college_type="government", ug_course="degree_3yr") == "eligible"
-    assert result(college_type="government", ug_course="professional_4yr") == "not_eligible"
-    assert result(college_type="self_financing", seat_quota="management") == "unknown"
-    assert client.post("/api/eligibility", json=body(answers={"ug_course": "5yr"})).status_code == 422
-    assert client.post("/api/eligibility", json=body(answers={"seat_quota": "nri"})).status_code == 422

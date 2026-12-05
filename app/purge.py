@@ -1,4 +1,7 @@
-"""Delete users inactive for DATA_RETENTION_DAYS. Run once a day:
+"""Telegram v2 only: delete Telegram users inactive for DATA_RETENTION_DAYS.
+
+The website (v1) stores no users, so nothing is scheduled in v1. If Telegram is ever turned on,
+run this once a day (e.g. a Render cron job):
 
     python -m app.purge
 """

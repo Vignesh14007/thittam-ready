@@ -1,5 +1,4 @@
 """Website routes. "Check and forget": no login, no cookies, nothing personal stored."""
-import asyncio
 import json
 import logging
 from pathlib import Path
@@ -12,14 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
-from app.agent.graph import OCR_SLOTS, known_scheme, mask_info, run_check, run_upload
+from app.agent.graph import known_scheme, run_check, run_upload
 from app.config import get_settings
-from app.eligibility.engine import check_eligibility, default_schemes
-from app.eligibility.messages import condition_text
-from app.matching.report import run_checks
 from app.matching.validity import default_rules
-from app.privacy.aadhaar_mask import mask_image
-from app.rag.explain import explain
 from app.web.ratelimit import RateLimiter
 from app.web.texts import get_texts
 
@@ -38,7 +32,7 @@ MultiPartParser.spool_max_size = MAX_BODY_BYTES
 # Only allow images whose first bytes really are JPG/PNG (the browser's "type" can lie).
 _MAGIC = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png"}
 
-# Protect the free tier: each IP may upload 10 times in 10 minutes (shared by /api/mask and /api/extract).
+# Protect the free tier: each IP may upload 10 times in 10 minutes (on /api/extract).
 UPLOAD_LIMIT, UPLOAD_WINDOW_S = 10, 600
 upload_limiter = RateLimiter(UPLOAD_LIMIT, UPLOAD_WINDOW_S)
 
@@ -112,33 +106,6 @@ async def _read_images(request: Request) -> list[bytes]:
 
 
 # max_body_size: FastAPI also stops reading if the body grows past the limit while arriving.
-@router.post("/api/mask", max_body_size=MAX_BODY_BYTES)
-async def api_mask(request: Request) -> dict:
-    """Mask Aadhaar numbers in up to 5 JPG/PNG photos. Everything stays in memory; nothing is saved."""
-    _check_rate_limit(request)
-    images = await _read_images(request)
-
-    # 4. Mask each image in a worker thread (OCR is slow and would block other users).
-    results = []
-    try:
-        for i, data in enumerate(images, start=1):
-            async with OCR_SLOTS:
-                try:
-                    res = await asyncio.to_thread(mask_image, data)
-                except ValueError:
-                    raise _error(422, "unreadable", i)
-            res.ocr_lines = []  # this endpoint doesn't use the text: drop it
-            results.append(mask_info(res))
-            del res
-    finally:
-        images.clear()  # drop the originals as soon as we're done
-
-    # Log only numbers, never image data or text read from the images.
-    logger.info("mask: %d image(s), %d number(s) masked, %d need review", len(results),
-                sum(r["count"] for r in results), sum(r["needs_review"] for r in results))
-    return {"results": results}
-
-
 @router.post("/api/extract", max_body_size=MAX_BODY_BYTES)
 async def api_extract(request: Request) -> dict:
     """Mask + read up to 5 photos: document type and fields for each. Nothing is saved.
@@ -165,7 +132,7 @@ async def api_extract(request: Request) -> dict:
     return {"results": results}
 
 
-# ---------- Phase 3: mismatch check on the details the user confirmed (JSON, no images) ----------
+# ---------- The full report (Run B of the agent graph): JSON of user-confirmed details, no images ----------
 
 MAX_CHECK_BYTES = 16 * 1024
 FieldValue = Annotated[str, StringConstraints(max_length=120)] | int | None
@@ -176,102 +143,6 @@ class CheckDocument(BaseModel):
     fields: dict[Annotated[str, StringConstraints(max_length=30)], FieldValue] = Field(default_factory=dict,
                                                                                        max_length=10)
 
-
-class CheckRequest(BaseModel):
-    consent: bool
-    adult: bool
-    lang: str = "en"
-    scheme: str | None = None
-    documents: list[CheckDocument] = Field(min_length=1, max_length=MAX_FILES)
-
-
-@router.post("/api/check", max_body_size=MAX_CHECK_BYTES)
-async def api_check(request: Request) -> dict:
-    """Compare the confirmed details across documents. Nothing is stored.
-
-    The answer has codes, document types and static texts only: no name or date is echoed back
-    (not even in error messages, which is why we validate by hand instead of FastAPI's default 422).
-    """
-    length = request.headers.get("content-length")
-    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
-        raise _error(413, "too_big")
-    try:
-        req = CheckRequest.model_validate(json.loads(await request.body()))
-    except (ValueError, ValidationError):  # bad JSON or wrong shape
-        raise _error(422, "bad_request")
-    if not (req.consent and req.adult):
-        raise _error(400, "consent_required")
-    rules = None
-    if req.scheme:
-        rules = default_rules().get(req.scheme)
-        if rules is None:
-            raise _error(400, "unknown_scheme")
-
-    report = run_checks([d.model_dump() for d in req.documents], rules, req.lang)
-    del req  # drop the personal details as soon as we're done
-
-    # Log only counts and the scheme id, never names, dates or other values.
-    logger.info("check: scheme=%s, %d pass, %d warn, %d fail", report["scheme"], *report["counts"].values())
-    return report
-
-
-# ---------- Phase 4: eligibility (rule engine + RAG explanation) ----------
-
-class EligibilityAnswers(BaseModel):
-    """Only these fields are accepted (extra="forbid"): no names, no dates, no free text."""
-    model_config = ConfigDict(extra="forbid")
-    course_level: Literal["class_11_12", "diploma", "ug", "pg"] | None = None  # asked on the page
-    govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None  # asked on the page
-    college_type: Literal["government", "aided", "self_financing"] | None = None  # asked on the page
-    first_graduate: Literal["yes", "no"] | None = None  # asked on the page
-    ug_course: Literal["degree_3yr", "professional_4yr"] | None = None  # asked only when course level is UG
-    seat_quota: Literal["government", "management"] | None = None  # asked only for self-financing colleges
-    gender: Literal["female", "male", "transgender"] | None = None  # from the confirmed Aadhaar form
-    community: Literal["BC", "MBC", "DNC", "SC", "ST", "OC"] | None = None  # from the community certificate
-    annual_income: int | None = Field(default=None, ge=0, le=100_000_000)  # from the income certificate
-
-
-class EligibilityRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    consent: bool
-    adult: bool
-    lang: str = "en"
-    scheme: str
-    answers: EligibilityAnswers
-    explain: bool = True
-
-
-@router.post("/api/eligibility", max_body_size=MAX_CHECK_BYTES)
-async def api_eligibility(request: Request) -> dict:
-    """Check the official rules for one scheme. Nothing is stored; the answer never echoes the user's values.
-
-    The explanation (Gemini) gets only anonymous result codes + official text, never the answers.
-    """
-    length = request.headers.get("content-length")
-    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
-        raise _error(413, "too_big")
-    try:
-        req = EligibilityRequest.model_validate(json.loads(await request.body()))
-    except (ValueError, ValidationError):
-        raise _error(422, "bad_request")
-    if not (req.consent and req.adult):
-        raise _error(400, "consent_required")
-    scheme = default_schemes().get(req.scheme)
-    if scheme is None:
-        raise _error(400, "unknown_scheme")
-
-    result = check_eligibility(scheme, req.answers.model_dump())
-    lang, want_explanation = req.lang, req.explain
-    del req  # drop the personal details: everything below uses codes only
-
-    result["conditions"] = [{**c, **condition_text(c, lang)} for c in result["conditions"]]
-    if want_explanation:
-        result["explanation"] = await explain(scheme, result)
-    logger.info("eligibility: scheme=%s version=%s result=%s", result["scheme"], result["version"], result["result"])
-    return result
-
-
-# ---------- Phase 5: the full report (Run B of the agent graph) ----------
 
 class ReportAnswers(BaseModel):
     """The page's questions only. Gender, community and income are taken from the confirmed documents."""

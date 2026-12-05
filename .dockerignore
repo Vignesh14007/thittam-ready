@@ -1,0 +1,15 @@
+# Keep secrets, personal files and big folders out of the image build.
+.env
+.env.*
+!.env.example
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+*.db
+uploads
+data
+eval
+tests

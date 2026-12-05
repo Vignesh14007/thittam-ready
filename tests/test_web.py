@@ -116,78 +116,51 @@ async def _must_not_be_called():
     raise AssertionError("bot should not start")
 
 
-# ---------- POST /api/mask ----------
-import base64
+# ---------- upload checks (shared by every upload; tested through POST /api/extract) ----------
 import tempfile
 
 from starlette.formparsers import MultiPartParser
 
+from app.agent import graph
 from app.privacy.aadhaar_mask import MaskResult
 from app.web import routes
-from tests.test_aadhaar_mask import _fake_aadhaar, _png_with_text, needs_tesseract
 
 JPEG_MAGIC = b"\xff\xd8\xff"
 CONSENT = {"consent": "yes", "adult": "yes"}
 
 
 def _post(client, files, data=CONSENT):
-    return client.post("/api/mask", data=data, files=[("files", f) for f in files])
+    return client.post("/api/extract", data=data, files=[("files", f) for f in files])
 
 
-@needs_tesseract
-def test_api_mask_good_png(client):
-    n = _fake_aadhaar(seed=11)
-    png = _png_with_text(f"{n[:4]} {n[4:8]} {n[8:]}")
-    r = _post(client, [("doc.png", png, "image/png")])
-    assert r.status_code == 200
-    [res] = r.json()["results"]
-    assert res["count"] >= 1 and res["confirmed"] >= 1 and res["mime"] == "image/jpeg"
-    assert res["needs_review"] is False
-    assert base64.b64decode(res["image"]).startswith(JPEG_MAGIC)
-
-
-def test_api_mask_several_files_without_aadhaar(client, monkeypatch):
-    monkeypatch.setattr(routes, "mask_image", lambda b: MaskResult(image=b"\xff\xd8\xffmasked"))
-    files = [(f"p{i}.jpg", JPEG_MAGIC + b"fake", "image/jpeg") for i in range(5)]
-    r = _post(client, files)
-    assert r.status_code == 200
-    assert [x["count"] for x in r.json()["results"]] == [0] * 5
-
-
-def test_api_mask_rejects_wrong_type(client):
+def test_upload_rejects_wrong_type(client):
     r = _post(client, [("notes.txt", b"hello", "text/plain")])
     assert r.status_code == 415
     assert r.json()["detail"] == {"code": "bad_type", "index": 1}
 
 
-def test_api_mask_rejects_fake_jpg(client):
+def test_upload_rejects_fake_jpg(client):
     # Named .jpg and claims to be JPEG, but the bytes are a PDF: we check the real bytes.
     r = _post(client, [("photo.jpg", b"%PDF-1.7 fake", "image/jpeg")])
     assert r.status_code == 415
 
 
-def test_api_mask_rejects_too_big(client):
+def test_upload_rejects_too_big(client):
     big = JPEG_MAGIC + b"0" * routes.MAX_FILE_BYTES  # 5 MB + 3 bytes
     r = _post(client, [("ok.jpg", JPEG_MAGIC + b"x", "image/jpeg"), ("big.jpg", big, "image/jpeg")])
     assert r.status_code == 413
     assert r.json()["detail"] == {"code": "too_big", "index": 2}
 
 
-def test_api_mask_rejects_more_than_5(client):
+def test_upload_rejects_more_than_5(client):
     files = [(f"p{i}.jpg", JPEG_MAGIC + b"x", "image/jpeg") for i in range(6)]
     assert _post(client, files).status_code == 400
 
 
-def test_api_mask_needs_consent_and_18_plus(client):
+def test_upload_needs_consent_and_18_plus(client):
     file = [("p.jpg", JPEG_MAGIC + b"x", "image/jpeg")]
     assert _post(client, file, data={"consent": "yes"}).json()["detail"]["code"] == "consent_required"
     assert _post(client, file, data={}).status_code == 400
-
-
-def test_api_mask_unreadable_image(client):
-    r = _post(client, [("broken.jpg", JPEG_MAGIC + b"not really a jpeg", "image/jpeg")])
-    assert r.status_code == 422
-    assert r.json()["detail"] == {"code": "unreadable", "index": 1}
 
 
 def test_uploads_never_written_to_disk(client, monkeypatch):
@@ -195,7 +168,7 @@ def test_uploads_never_written_to_disk(client, monkeypatch):
     def no_disk(self):
         raise AssertionError("upload was written to disk")
     monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", no_disk)
-    monkeypatch.setattr(routes, "mask_image", lambda b: MaskResult(image=b"\xff\xd8\xffmasked"))
+    monkeypatch.setattr(graph, "mask_image", lambda b: MaskResult(image=None, needs_review=True))
     three_mb = JPEG_MAGIC + b"0" * (3 * 1024 * 1024)  # bigger than Starlette's 1 MB default
     assert _post(client, [("big.jpg", three_mb, "image/jpeg")]).status_code == 200
     assert MultiPartParser.spool_max_size >= routes.MAX_BODY_BYTES
@@ -206,18 +179,17 @@ def test_grievance_email_in_footer_and_privacy(client):
     assert "mailto:grievance@example.com" in client.get("/privacy?lang=ta").text
 
 
+@pytest.mark.parametrize("lang, where", [("en", "Singapore"), ("ta", "சிங்கப்பூர்")])
+def test_privacy_page_says_where_data_is_processed(client, lang, where):
+    html = client.get(f"/privacy?lang={lang}").text
+    for word in ("Render", "Neon", where, "G.O.", "Mistral OCR", "Gemini"):
+        assert word in html, word
+
+
 def test_step2_lists_allowed_documents(client):
     html = client.get("/").text
     assert "community certificate" in html and "income certificate" in html
     assert "passbook" not in html
-
-
-def test_api_mask_needs_review_returns_no_image(client, monkeypatch):
-    monkeypatch.setattr(routes, "mask_image", lambda b: MaskResult(image=None, needs_review=True))
-    r = _post(client, [("card.jpg", JPEG_MAGIC + b"x", "image/jpeg")])
-    assert r.status_code == 200
-    [res] = r.json()["results"]
-    assert res["needs_review"] is True and res["image"] is None
 
 
 def test_page_has_retake_message(client):

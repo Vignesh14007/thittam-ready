@@ -57,7 +57,7 @@ def delete_user(db: Session, user: User) -> None:
 
 
 def purge_inactive_users(db: Session, days: int) -> int:
-    """Delete users inactive for `days`. Run daily (n8n or cron). Returns count deleted."""
+    """Delete users inactive for `days`. Telegram v2 only; run daily by cron. Returns count deleted."""
     cutoff = utcnow() - timedelta(days=days)
     old = db.scalars(select(User).where(User.last_active_at < cutoff)).all()
     for user in old:

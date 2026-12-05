@@ -1,4 +1,4 @@
-"""Phase 3: cross-document checks, validity rules, report and POST /api/check. Fake data only."""
+"""Phase 3: cross-document checks, validity rules, and report. Fake data only."""
 import json
 from datetime import date
 
@@ -210,7 +210,7 @@ def test_no_result_text_contains_a_name_or_value():
     assert rep["counts"]["fail"] + rep["counts"]["warn"] >= 4
 
 
-# ---------- POST /api/check ----------
+# ---------- page ----------
 
 @pytest.fixture
 def client():
@@ -218,46 +218,6 @@ def client():
         yield c
 
 
-def _body(**kw):
-    return {"consent": True, "adult": True, "lang": "en", "scheme": "bc_mbc_dnc_postmatric",
-            "documents": [AADHAAR, MARKS], **kw}
-
-
-def test_api_check(client):
-    r = client.post("/api/check", json=_body())
-    assert r.status_code == 200
-    data = r.json()
-    assert {"name_match", "dob_match", "doc_missing"} <= {i["code"] for i in data["items"]}
-    assert data["scheme"] == "bc_mbc_dnc_postmatric" and isinstance(data["score"], int)
-    assert "Vignesh" not in r.text and "2005-03-14" not in r.text
-
-
-def test_api_check_without_scheme_skips_missing_documents(client):
-    data = client.post("/api/check", json=_body(scheme=None)).json()
-    assert data["scheme"] is None and "doc_missing" not in {i["code"] for i in data["items"]}
-
-
-@pytest.mark.parametrize("change, status, code", [
-    ({"consent": False}, 400, "consent_required"),
-    ({"adult": False}, 400, "consent_required"),
-    ({"scheme": "no_such_scheme"}, 400, "unknown_scheme"),
-    ({"documents": []}, 422, "bad_request"),
-    ({"documents": [{"doc_type": "passport", "fields": {"name": "Vignesh"}}]}, 422, "bad_request"),
-    ({"documents": [AADHAAR] * 6}, 422, "bad_request"),
-])
-def test_api_check_rejects(client, change, status, code):
-    r = client.post("/api/check", json=_body(**change))
-    assert r.status_code == status and r.json()["detail"]["code"] == code
-    assert "Vignesh" not in r.text  # errors never echo the input back
-
-
-def test_api_check_bad_json_and_too_big(client):
-    r = client.post("/api/check", content=b"{not json", headers={"Content-Type": "application/json"})
-    assert r.status_code == 422
-    long_name = _doc(AADHAAR, name="A" * 20_000)
-    assert client.post("/api/check", json=_body(documents=[long_name])).status_code in (413, 422)
-
-
 def test_home_page_has_scheme_picker(client):
     html = client.get("/").text
-    assert 'id="scheme"' in html and 'value="pudhumai_penn"' in html and "/api/check" in html
+    assert 'id="scheme"' in html and 'value="pudhumai_penn"' in html and "/api/report" in html
