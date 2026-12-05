@@ -1,5 +1,11 @@
 # Thittam Ready (திட்டம் Ready)
 
+🌐 **Live demo:** https://thittam-ready.onrender.com
+
+> **Note:** Free hosting: the first load may take up to a minute if the server was idle. Use only fake/sample documents to try it.
+
+**Deployment:** Render (free) + Neon Postgres (Singapore) + UptimeRobot monitoring.
+
 > **Check your documents before you apply for a Tamil Nadu scholarship.**
 > Upload photos of your Aadhaar, community certificate, income certificate and marksheet. Thittam Ready finds
 > name / date-of-birth / gender mismatches and missing papers, checks eligibility against official government
