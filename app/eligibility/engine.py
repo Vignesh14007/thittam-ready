@@ -29,8 +29,10 @@ SOURCE_TYPES = ("typed", "scanned_ocr")  # typed = web page / PDF with real text
 CHECKS = ("one_of", "max", "max_else_unknown", "no_limit", "not_offered", "not_asked")
 NUMBER_CHECKS = ("max", "max_else_unknown")
 COURSE_LEVELS = ("class_11_12", "diploma", "ug", "pg")
-ANSWER_FIELDS = ("course_level", "govt_school_6_12", "college_type", "first_graduate", "gender", "community",
-                 "annual_income")
+ANSWER_FIELDS = ("course_level", "govt_school_6_12", "college_type", "first_graduate", "ug_course", "seat_quota",
+                 "gender", "community", "annual_income")
+# Follow-up questions: kept only when their parent answer makes them relevant (the page shows them only then).
+FOLLOW_UPS = {"ug_course": ("course_level", "ug"), "seat_quota": ("college_type", "self_financing")}
 REQUIRED_KEYS = ("code", "field", "check", "value", "source_url", "source_quote", "source_type", "verified_on",
                  "status")
 
@@ -134,12 +136,17 @@ def _result(cond: dict, result: str, reason: str | None = None) -> dict:
 
 
 def _applies(cond: dict, answers: dict) -> bool | None:
-    """True / False, or None when an answer it depends on is missing (then we can't tell)."""
+    """True / False, or None when an answer it depends on is missing (then we can't tell).
+    A `null` in the YAML list (e.g. `ug_course: [null]`) means "this question was not answered".
+    Follow-up questions (FOLLOW_UPS) always have their own `[null]` rule, so a rule for an answered
+    follow-up is simply skipped while it is unanswered."""
     for key, want in (("when", True), ("unless", False)):
         for field, values in (cond.get(key) or {}).items():
-            if answers.get(field) is None:
+            if answers.get(field) is None and None not in values:
+                if field in FOLLOW_UPS:
+                    return False
                 return None
-            if (answers[field] in values) != want:
+            if (answers.get(field) in values) != want:
                 return False
     return True
 
@@ -179,6 +186,9 @@ def normalise(answers: dict) -> dict:
         out["gender"] = out["gender"].lower()
     if isinstance(out["first_graduate"], bool):
         out["first_graduate"] = "yes" if out["first_graduate"] else "no"
+    for field, (parent, needed) in FOLLOW_UPS.items():  # e.g. no "4-year course" answer for a diploma student
+        if out[parent] != needed:
+            out[field] = None
     income = out["annual_income"]
     if isinstance(income, str):
         digits = "".join(c for c in income if c.isdigit())

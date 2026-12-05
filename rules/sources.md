@@ -56,10 +56,14 @@ answer depends on and "Confirm with your college scholarship cell or the officia
    - UG professional (4 years), Govt / Aided / Self-finance **Govt quota**: ≤ ₹2.50 lakh (first graduate).
    - Other courses, Govt / Aided / Self-finance **Govt quota**: ≤ ₹2.50 lakh (non first graduate).
 
-   So for Govt / Aided colleges, diploma and PG are ≤ ₹2.5 lakh (verified), and UG ≤ ₹2.5 lakh is
-   eligible either way. Still unknown:
-   - **UG above ₹2.5 lakh**: depends on 3-year degree vs 4-year professional course (we don't ask).
-   - **Self-financing colleges**: only Government-quota seats are mentioned; we don't ask the quota.
+   The page now also asks course length (only for UG) and seat quota (only for self-financing). Result:
+   - Govt / Aided: diploma, PG and 4-year professional UG ≤ ₹2.5 lakh; 3-year UG degree no ceiling (all verified).
+     If the course length isn't answered, UG ≤ ₹2.5 lakh is eligible and above it is unknown.
+   - Self-financing, Government quota: 4-year professional UG and PG ≤ ₹2.5 lakh (verified).
+   Still unknown:
+   - **Self-financing, Government quota, 3-year UG degree or Polytechnic diploma**: those columns list only
+     Govt & Govt Aided. The table doesn't say whether they fall under the "courses not covered" column.
+   - **Self-financing, management quota**: not mentioned anywhere in the table (neither included nor excluded).
    - **First graduate** only decides *which benefit* (free education or scholarship), never the income limit,
      so the answer is collected but no condition uses it.
    - The scanned G.O.s (658/1989, 73/2009: "irrespective of income"; 68/2021: ₹2.5 lakh) agree with the

@@ -264,3 +264,24 @@ def test_eligibility_endpoint_college_type_and_help_line(client):
                                                   answers={**answers, "college_type": "aided"}))
     assert r.json()["result"] == "eligible"
     assert client.post("/api/eligibility", json=body(answers={"college_type": "private"})).status_code == 422
+
+
+def test_page_has_hidden_ug_course_and_seat_quota_questions(client):
+    html = client.get("/").text
+    assert 'id="ug-course-box" class="hidden' in html and 'id="seat-quota-box" class="hidden' in html
+    assert 'value="professional_4yr"' in html and 'value="management"' in html
+    assert 'courseLevel.value === "ug"' in html and 'collegeType.value === "self_financing"' in html
+    ta = client.get("/?lang=ta").text
+    assert "4 ஆண்டு தொழில்முறைப் படிப்பு" in ta and "நிர்வாக ஒதுக்கீடு" in ta
+
+
+def test_eligibility_endpoint_ug_course_and_seat_quota(client):
+    base = {"course_level": "ug", "community": "BC", "annual_income": 400000}
+    def result(**kw):
+        return client.post("/api/eligibility", json=body(scheme="bc_mbc_dnc_postmatric",
+                                                         answers={**base, **kw})).json()["result"]
+    assert result(college_type="government", ug_course="degree_3yr") == "eligible"
+    assert result(college_type="government", ug_course="professional_4yr") == "not_eligible"
+    assert result(college_type="self_financing", seat_quota="management") == "unknown"
+    assert client.post("/api/eligibility", json=body(answers={"ug_course": "5yr"})).status_code == 422
+    assert client.post("/api/eligibility", json=body(answers={"seat_quota": "nri"})).status_code == 422

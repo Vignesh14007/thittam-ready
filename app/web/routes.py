@@ -228,6 +228,8 @@ class EligibilityAnswers(BaseModel):
     govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None  # asked on the page
     college_type: Literal["government", "aided", "self_financing"] | None = None  # asked on the page
     first_graduate: Literal["yes", "no"] | None = None  # asked on the page
+    ug_course: Literal["degree_3yr", "professional_4yr"] | None = None  # asked only when course level is UG
+    seat_quota: Literal["government", "management"] | None = None  # asked only for self-financing colleges
     gender: Literal["female", "male", "transgender"] | None = None  # from the confirmed Aadhaar form
     community: Literal["BC", "MBC", "DNC", "SC", "ST", "OC"] | None = None  # from the community certificate
     annual_income: int | None = Field(default=None, ge=0, le=100_000_000)  # from the income certificate

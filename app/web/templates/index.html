@@ -73,6 +73,18 @@
           {% for value, label in t.college_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </select>
       </label>
+      <label id="ug-course-box" class="hidden block text-sm font-medium text-slate-700 mb-3">{{ t.ug_course_label }}
+        <select id="ug-course" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.ug_courses.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label id="seat-quota-box" class="hidden block text-sm font-medium text-slate-700 mb-3">{{ t.seat_quota_label }}
+        <select id="seat-quota" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.seat_quotas.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
       <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.first_grad_label }}
         <select id="first-grad" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
           <option value="">{{ t.choose }}</option>
@@ -296,6 +308,17 @@
   const govtSchool = document.getElementById("govt-school");
   const collegeType = document.getElementById("college-type");
   const firstGrad = document.getElementById("first-grad");
+  const ugCourse = document.getElementById("ug-course");
+  const seatQuota = document.getElementById("seat-quota");
+
+  // Follow-up questions: shown only when they matter. A hidden question is cleared so it is never sent.
+  function showFollowUps() {
+    const pairs = [[ugCourse, courseLevel.value === "ug"], [seatQuota, collegeType.value === "self_financing"]];
+    for (const [el, show] of pairs) {
+      el.parentElement.classList.toggle("hidden", !show);
+      if (!show) el.value = "";
+    }
+  }
   const ELIG_STYLE = { eligible: "border-emerald-200 bg-emerald-50", not_eligible: "border-red-300 bg-red-50",
                        unknown: "border-amber-300 bg-amber-50" };
 
@@ -315,6 +338,8 @@
         govt_school_6_12: govtSchool.value || null,
         college_type: collegeType.value || null,
         first_graduate: firstGrad.value || null,
+        ug_course: ugCourse.value || null,
+        seat_quota: seatQuota.value || null,
         gender: gender in T.genders ? gender : null,
         community: community in T.communities ? community : null,
         annual_income: Number.isFinite(income) ? income : null,
@@ -367,10 +392,13 @@
   }
 
   scheme.addEventListener("change", maybeCheck);
-  courseLevel.addEventListener("change", maybeCheck);
+  courseLevel.addEventListener("change", () => { showFollowUps(); maybeCheck(); });
   govtSchool.addEventListener("change", maybeCheck);
-  collegeType.addEventListener("change", maybeCheck);
+  collegeType.addEventListener("change", () => { showFollowUps(); maybeCheck(); });
   firstGrad.addEventListener("change", maybeCheck);
+  ugCourse.addEventListener("change", maybeCheck);
+  seatQuota.addEventListener("change", maybeCheck);
+  showFollowUps();
 
   function showResults(results) {
     current = results;

@@ -98,11 +98,11 @@ versions:
         source_type: typed
         verified_on: "2026-12-05"
         status: verified
-      # UG in Government or Aided colleges: up to Rs.2.5 lakh qualifies under every column. Above that,
-      # only the 3-year UG degree column has "No ceiling" (4-year professional courses don't).
+      # UG in Government or Aided colleges, course length not answered: up to Rs.2.5 lakh qualifies under every
+      # column. Above that, only the 3-year UG degree column has "No ceiling" (4-year professional courses don't).
       - code: income
         field: annual_income
-        when: {college_type: [government, aided], course_level: [ug]}
+        when: {college_type: [government, aided], course_level: [ug], ug_course: [null]}
         check: max_else_unknown
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -113,12 +113,37 @@ versions:
         depends_en: >-
           Above Rs.2.5 lakh it depends on your course: the official table says a 3-year UG degree in a
           Government or Aided college has "No ceiling", but 4-year professional courses need income up to Rs.2.5 lakh.
+          Please choose your course length above.
         depends_ta: >-
           ரூ.2.5 இலட்சத்துக்கு மேல் இருந்தால் இது உங்கள் படிப்பைப் பொறுத்தது: அரசு அல்லது அரசு உதவி பெறும்
           கல்லூரியில் 3 ஆண்டு இளநிலைப் பட்டத்துக்கு வருமான வரம்பு இல்லை; 4 ஆண்டு தொழில்முறைப் படிப்புகளுக்கு ரூ.2.5 இலட்சம் வரை மட்டுமே.
+          மேலே உங்கள் படிப்புக் காலத்தைத் தேர்ந்தெடுக்கவும்.
+      # Column 2 of the official table: UG Degree, 3 years, Govt & Govt Aided -> "No ceiling".
       - code: income
         field: annual_income
-        when: {college_type: [self_financing]}
+        when: {college_type: [government, aided], course_level: [ug], ug_course: [degree_3yr]}
+        check: no_limit
+        value: null
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "No ceiling"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # Column 4: UG Professional Courses, 4 years, Govt / Govt Aided / Self Finance (Govt quota) -> Rs.2.50 lakh.
+      - code: income
+        field: annual_income
+        when: {college_type: [government, aided], course_level: [ug], ug_course: [professional_4yr]}
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Not exceeding Rs.2.50 Lakh"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # Self-financing college, seat quota not answered.
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing], seat_quota: [null]}
         check: max
         value: 250000  # candidate value only; NOT used while status is needs_confirmation
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -127,11 +152,79 @@ versions:
         verified_on: "2026-12-05"
         status: needs_confirmation
         conflict: >-
-          The official table includes self-financing colleges only for Government-quota seats. We don't
-          ask how you were admitted, and no official text covers management-quota seats.
+          The official table includes self-financing colleges only for Government-quota seats.
         depends_en: >-
           It depends on how you got your seat: self-financing colleges count only for Government-quota
-          (counselling) seats, with family income up to Rs.2.5 lakh.
+          (counselling) seats, with family income up to Rs.2.5 lakh. Please choose your seat type above.
         depends_ta: >-
           இது உங்கள் இடம் கிடைத்த முறையைப் பொறுத்தது: சுயநிதிக் கல்லூரிகளில் அரசு ஒதுக்கீடு (கலந்தாய்வு)
-          இடங்களுக்கு மட்டுமே, குடும்ப வருமானம் ரூ.2.5 இலட்சம் வரை இருந்தால் தகுதி உண்டு.
+          இடங்களுக்கு மட்டுமே, குடும்ப வருமானம் ரூ.2.5 இலட்சம் வரை இருந்தால் தகுதி உண்டு. மேலே உங்கள் இட வகையைத் தேர்ந்தெடுக்கவும்.
+      # Self-financing, Government quota, 3-year UG degree or diploma: columns 2 and 3 (3-year UG degree,
+      # Polytechnic) list only Govt & Govt Aided. Whether these students fall under column 5 ("courses not
+      # covered") is not stated. Course length not answered also lands here (a 3-year course is possible).
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing], seat_quota: [government], course_level: [ug, diploma],
+               ug_course: [degree_3yr, null]}
+        check: max
+        value: 250000  # candidate value only; NOT used while status is needs_confirmation
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Govt & Govt Aided"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: needs_confirmation
+        conflict: >-
+          The official table lists the 3-year UG degree and Polytechnic columns only for Government and
+          Government-aided colleges. It doesn't say whether a Government-quota seat in a self-financing
+          college falls under the "courses not covered" column (income up to Rs.2.50 lakh).
+        depends_en: >-
+          It depends on whether your course in a self-financing college (Government quota) is covered: the official
+          table names self-financing colleges only for 4-year professional courses and "other courses" (both up to
+          Rs.2.5 lakh), not for 3-year UG degrees or Polytechnic diplomas.
+        depends_ta: >-
+          சுயநிதிக் கல்லூரியில் (அரசு ஒதுக்கீடு) உங்கள் படிப்பு கணக்கில் வருமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ
+          அட்டவணையில் சுயநிதிக் கல்லூரிகள் 4 ஆண்டு தொழில்முறைப் படிப்புகளுக்கும் "மற்ற படிப்புகளுக்கும்" (இரண்டும் ரூ.2.5
+          இலட்சம் வரை) மட்டுமே உள்ளன; 3 ஆண்டு இளநிலைப் பட்டம், பாலிடெக்னிக் டிப்ளமாவுக்கு இல்லை.
+      # Column 4: UG Professional Courses (4 years) include "Self Finance (Govt.quota )" -> Rs.2.50 lakh.
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing], seat_quota: [government], course_level: [ug],
+               ug_course: [professional_4yr]}
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Govt,Govt. Aided, Self Finance (Govt.quota )"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # Column 5: "courses not covered in Col. (2,3,4)" (PG is in none of them), incl. Self Finance (Govt.Quota).
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing], seat_quota: [government], course_level: [pg]}
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Postmatric Scholarship (courses not covered in Col. (2,3,4)"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # Management quota: the official table doesn't mention it at all. Not "not eligible" (not stated), so unknown.
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing], seat_quota: [management]}
+        check: max
+        value: null
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Govt, Govt.Aided, Self Finance (Govt.Quota)"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: needs_confirmation
+        conflict: >-
+          The official table lists self-financing colleges only for Government-quota seats. Management-quota
+          seats are not mentioned, so the official text neither includes nor excludes them.
+        depends_en: >-
+          It depends on whether management-quota seats are covered: the official table names self-financing colleges
+          only for Government-quota (counselling) seats and says nothing about management-quota seats.
+        depends_ta: >-
+          நிர்வாக ஒதுக்கீட்டு இடங்கள் கணக்கில் வருமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ அட்டவணையில் சுயநிதிக்
+          கல்லூரிகளின் அரசு ஒதுக்கீடு (கலந்தாய்வு) இடங்கள் மட்டுமே உள்ளன; நிர்வாக ஒதுக்கீடு பற்றி எதுவும் இல்லை.
