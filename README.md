@@ -13,9 +13,21 @@
 
 ![status](https://img.shields.io/badge/status-pilot%20ready-blue)
 ![python](https://img.shields.io/badge/python-3.11+-blue)
-![tests](https://img.shields.io/badge/tests-399%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-437%20passing-brightgreen)
 ![cost](https://img.shields.io/badge/running%20cost-%E2%82%B90-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
+
+## Screenshots
+
+Phone (360 px wide), with fake sample documents only:
+
+<p>
+  <img src="docs/screenshots/phone-start-en.png" alt="First screen in English: one-line promise, trust badges and the 4-step progress bar" width="240">
+  <img src="docs/screenshots/phone-start-ta.png" alt="First screen in Tamil" width="240">
+  <img src="docs/screenshots/phone-report-en.png" alt="Report: status card with readiness score, then numbered fix-plan cards" width="240">
+</p>
+
+Desktop report: [docs/screenshots/desktop-report-en.png](docs/screenshots/desktop-report-en.png)
 
 ---
 

@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.eligibility.engine import check_eligibility, default_schemes
 from app.extract.cloud_ocr import LOW_CONFIDENCE, cloud_allowed, improve_with_cloud
 from app.extract.pipeline import DocResult, read_masked
-from app.matching.compare import check_dob, check_gender, check_names, make_docs
+from app.matching.compare import agreement, check_dob, check_gender, check_names, make_docs
 from app.matching.validity import check_expiry, check_missing, default_rules
 from app.privacy.aadhaar_mask import MaskResult, mask_image
 from app.rag.explain import explain
@@ -154,6 +154,7 @@ class CheckState(TypedDict, total=False):
     want_explanation: bool
     today: object  # date | None (tests and the eval fix "today" so expiry results don't change)
     doc_items: list[dict]
+    agreement: dict  # anonymous pairwise pass/warn/fail (for the odd-one-out vote)
     skipped: list[dict]
     eligibility: dict
     explanation: dict | None
@@ -162,7 +163,7 @@ class CheckState(TypedDict, total=False):
 
 def _compare(state: CheckState) -> dict:
     docs = make_docs(state["documents"])
-    return {"doc_items": check_names(docs) + check_dob(docs) + check_gender(docs)}
+    return {"doc_items": check_names(docs) + check_dob(docs) + check_gender(docs), "agreement": agreement(docs)}
 
 
 def _validity(state: CheckState) -> dict:
@@ -201,7 +202,8 @@ async def _explain(state: CheckState) -> dict:
 def _report(state: CheckState) -> dict:
     sid = state["scheme_id"]
     return {"report": build_report(default_rules()[sid], default_schemes()[sid], state["doc_items"],
-                                   state["skipped"], state["eligibility"], state["explanation"])}
+                                   state["skipped"], state["eligibility"], state["explanation"],
+                                   state.get("agreement"))}
 
 
 def build_check_graph():

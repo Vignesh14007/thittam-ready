@@ -4,6 +4,7 @@ Nothing is stored. Like the earlier reports, the output holds only codes, docume
 EN/TA texts, official links and numbers: never a name, date or any value the user typed.
 """
 from datetime import date
+from itertools import combinations
 
 from app.eligibility.engine import is_official_url
 from app.eligibility.messages import CONFIRM, condition_text
@@ -44,6 +45,56 @@ def overall_status(doc_items: list[dict], eligibility: dict, to_confirm: list[di
     if any(i["status"] == "warn" for i in doc_items):
         return "check_needed"
     return "to_confirm" if to_confirm else "ready"
+
+
+# ---------- "odd one out": group mismatches by the one different document ----------
+# check_names compares every document with the Aadhaar. If the AADHAAR is the different one, that gives one ❌
+# per other document ("Aadhaar ↔ community", "Aadhaar ↔ income", ...) although only one thing needs fixing.
+# Majority vote on the anonymous agreement table (compare.agreement). A document is the odd one when
+#   - it matches NONE of the others (every pair with it is ⚠️ or ❌) and at least one pair is a clear ❌, and
+#   - all the others match each other cleanly (every pair among them is ✅; ⚠️ is not enough).
+# Then its ❌ / ⚠️ items become ONE ❌ step that names that document and says where to fix it.
+# Why ⚠️ counts as "different" for the odd one: Tamil vs English letters is never ❌ (safety floor), so a
+# wrong Aadhaar next to Tamil certificates shows ⚠️ + ❌. Why the others must be ✅: if they only "almost" agree,
+# it is not clear which document is wrong, so nothing is grouped (same for 2 vs 2, or only 2 documents).
+GROUPS = {"name": ({"name_mismatch", "name_check"}, "name_odd_one", "fix_name_"),
+          "dob": ({"dob_mismatch", "dob_year_only"}, "dob_odd_one", "fix_dob_")}
+FIX_PLACE = {"aadhaar": "aadhaar", "community": "certificate", "income": "certificate", "marksheet": "marksheet"}
+
+
+def odd_one_out(pairs: list[dict]) -> tuple[int, list[int]] | None:
+    """(odd index, the other indexes) or None. Needs at least 3 documents."""
+    idxs = sorted({i for p in pairs for i in p["idx"]})
+    if len(idxs) < 3:
+        return None
+    status = {frozenset(p["idx"]): p["status"] for p in pairs}
+    found = []
+    for odd in idxs:
+        others = [i for i in idxs if i != odd]
+        with_odd = [status.get(frozenset((odd, i))) for i in others]
+        differs_from_all = all(st in ("warn", "fail") for st in with_odd) and "fail" in with_odd
+        others_agree = all(status.get(frozenset(ab)) == "pass" for ab in combinations(others, 2))
+        if differs_from_all and others_agree:
+            found.append((odd, others))
+    return found[0] if len(found) == 1 else None
+
+
+def group_odd_ones(doc_items: list[dict], agreement: dict | None) -> list[dict]:
+    items = list(doc_items)
+    for field, (codes, code, fix_prefix) in GROUPS.items():
+        pairs = (agreement or {}).get(field) or []
+        found = odd_one_out(pairs)
+        if found is None:
+            continue
+        odd, others = found
+        labels = {i: label for p in pairs for i, label in zip(p["idx"], p["docs"])}
+        replaced = [k for k, it in enumerate(items) if it["code"] in codes and odd in it["idx"]]
+        at = replaced[0] if replaced else 0
+        items = [it for it in items if not (it["code"] in codes and odd in it["idx"])]
+        items.insert(at, {"code": code, "status": "fail", "doc_type": labels[odd],
+                          "docs": [labels[odd]] + [labels[i] for i in others], "idx": [odd] + others,
+                          "fix_key": fix_prefix + FIX_PLACE[labels[odd].partition("_")[0]]})
+    return items
 
 
 # ---------- fix plan ----------
@@ -103,8 +154,9 @@ def official_deadline(scheme: dict) -> dict | None:
 # ---------- the whole report ----------
 
 def build_report(rules: SchemeRules, scheme: dict, doc_items: list[dict], skipped: list[dict],
-                 eligibility: dict, explanation: dict | None) -> dict:
+                 eligibility: dict, explanation: dict | None, agreement: dict | None = None) -> dict:
     scheme_url = rules.source or scheme.get("source")
+    doc_items = group_odd_ones(doc_items, agreement)  # before the score: a grouped problem counts once
     not_eligible = [c for c in eligibility["conditions"] if c["result"] == "not_eligible"]
     steps = fix_plan(doc_items, skipped, eligibility, scheme_url)
     to_confirm = [s for s in steps if s["priority"] == "confirm"]

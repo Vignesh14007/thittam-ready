@@ -305,3 +305,95 @@ def test_end_to_end_fake_documents_to_final_report(client, gemini, session_facto
     for value in personal:
         if len(value) > 3:  # skip short codes like "BC" that are also public rule words
             assert value not in r.text and value not in sent and value not in caplog.text, value
+
+
+# ---------- odd one out: one grouped step for the one different document ----------
+
+async def name_steps(docs):
+    report = await graph.run_check(docs, BC, UG_GOVT, want_explanation=False)
+    return report, [s for s in report["steps"] if s["code"].startswith("name_")]
+
+
+async def test_aadhaar_name_odd_gives_one_grouped_step():
+    report, steps = await name_steps([aadhaar(name="KAVIN RAJ M"), marksheet(), community(), income()])
+    assert [s["code"] for s in steps] == ["name_odd_one"]  # not 3 pairwise "Aadhaar ↔ x" steps
+    step = steps[0]
+    assert step["priority"] == "fail" and step["docs"][0] == "aadhaar" and step["idx"][0] == 0
+    assert sorted(step["idx"]) == [0, 1, 2, 3]  # the page lists every document's name (browser side)
+    assert step["title"]["en"] == "Aadhaar card name is different from your other documents"
+    assert "Aadhaar Seva Kendra" in step["fix"]["en"] and "ஆதார் சேவை" in step["fix"]["ta"]
+
+
+async def test_marksheet_name_odd_points_to_the_marksheet():
+    report, steps = await name_steps([aadhaar(), marksheet(name="KAVIN RAJ M"), community(), income()])
+    assert [s["code"] for s in steps] == ["name_odd_one"]
+    assert steps[0]["docs"][0] == "marksheet" and steps[0]["idx"][0] == 1
+    assert "school or the exam board" in steps[0]["fix"]["en"] and "தேர்வு வாரிய" in steps[0]["fix"]["ta"]
+
+
+async def test_certificate_name_odd_points_to_the_issuing_office():
+    report, steps = await name_steps([aadhaar(), marksheet(), community(name="KAVIN RAJ M"), income()])
+    assert steps[0]["code"] == "name_odd_one" and steps[0]["docs"][0] == "community"
+    assert "e-Sevai" in steps[0]["fix"]["en"]
+
+
+async def test_two_against_two_keeps_pairwise_steps():
+    report, steps = await name_steps([aadhaar(), marksheet(), community(name="KAVIN RAJ M"),
+                                      income(name="KAVIN RAJ M")])
+    codes = [s["code"] for s in steps]
+    assert "name_odd_one" not in codes and codes.count("name_mismatch") == 2  # Aadhaar ↔ community, Aadhaar ↔ income
+
+
+async def test_two_documents_only_keeps_the_pair():
+    report, steps = await name_steps([aadhaar(name="KAVIN RAJ M"), marksheet()])
+    assert [s["code"] for s in steps] == ["name_mismatch"]
+
+
+async def test_grouped_step_counts_once_in_the_score():
+    report, _ = await name_steps([aadhaar(name="KAVIN RAJ M"), marksheet(), community(), income()])
+    assert report["counts"]["fail"] == 1 and report["score"] == 100 - FAIL_PENALTY
+
+
+def test_dob_odd_one_is_grouped_the_same_way():
+    from app.agent.final_report import group_odd_ones
+    from app.matching.compare import agreement, check_dob, make_docs
+    second = {"doc_type": "marksheet", "fields": {"name": "ARUN KUMAR S", "dob": "2005-03-14"}}
+    docs = make_docs([aadhaar(dob="2006-07-21"), marksheet(), second])
+    items = group_odd_ones(check_dob(docs), agreement(docs))
+    assert [(i["code"], i["status"], i["idx"][0], i["fix_key"]) for i in items] == \
+        [("dob_odd_one", "fail", 0, "fix_dob_aadhaar")]
+    # only two documents with a date of birth (the usual set): no vote, the pair stays
+    docs = make_docs([aadhaar(dob="2006-07-21"), marksheet()])
+    assert [i["code"] for i in group_odd_ones(check_dob(docs), agreement(docs))] == ["dob_mismatch"]
+
+
+async def test_grouped_report_has_no_names_or_dates():
+    report = await graph.run_check([aadhaar(name="KAVIN RAJ M", dob="2006-07-21"), marksheet(), community(),
+                                    income()], BC, UG_GOVT, want_explanation=False)
+    text = json.dumps(report, ensure_ascii=False)
+    for secret in ("KAVIN", "ARUN", "2006-07-21", "2005-03-14", "96000"):
+        assert secret not in text
+    assert any(s["code"] == "name_odd_one" for s in report["steps"])
+
+
+def test_agreement_table_is_anonymous():
+    from app.matching.compare import agreement, make_docs
+    table = agreement(make_docs([aadhaar(name="KAVIN RAJ M"), marksheet(), community()]))
+    assert set(table) == {"name", "dob"} and len(table["name"]) == 3  # every pair
+    for row in table["name"] + table["dob"]:
+        assert set(row) == {"idx", "docs", "status"} and row["status"] in ("pass", "warn", "fail")
+    assert "KAVIN" not in json.dumps(table) and "2005" not in json.dumps(table)
+
+
+async def test_odd_aadhaar_next_to_tamil_certificates_is_grouped():
+    # Tamil vs English letters is only ⚠️ (safety floor); the wrong Aadhaar still gets one grouped ❌ step
+    report, steps = await name_steps([aadhaar(name="KAVIN RAJ M"), community(name="அருண் குமார் எஸ்"),
+                                      income(), marksheet(name="அருண் குமார் எஸ்")])
+    assert [(s["code"], s["priority"]) for s in steps] == [("name_odd_one", "fail")]
+
+
+async def test_same_person_in_two_scripts_is_not_grouped():
+    # English Aadhaar, Tamil certificates of the SAME person: only ⚠️, never turned into a ❌
+    report, steps = await name_steps([aadhaar(), community(name="அருண் குமார் எஸ்"), income(name="அருண் குமார் எஸ்"),
+                                      marksheet(name="அருண் குமார் எஸ்")])
+    assert "name_odd_one" not in [s["code"] for s in steps] and all(s["priority"] != "fail" for s in steps)

@@ -1,3 +1,13 @@
 /* Source for app.css. Rebuild after changing classes in templates:  ./scripts/build_css.sh */
 @import "tailwindcss";
 @source "../templates";
+
+@layer base {
+  /* A clear, thick focus outline for keyboard and switch users (blue, so it never looks like a status). */
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  /* The file inputs are hidden inside their labels: show the outline on the label instead. */
+  .upload-btn:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  /* Tamil letters have marks above and below: give lines more room. Long words may wrap, never overflow. */
+  :lang(ta) body { line-height: 1.8; }
+  body { overflow-wrap: break-word; }
+}

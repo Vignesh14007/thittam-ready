@@ -9,10 +9,12 @@ TITLES = {
         "name_match": "Name matches: {docs}",
         "name_check": "Name is slightly different: {docs}",
         "name_mismatch": "Name does not match: {docs}",
+        "name_odd_one": "{doc} name is different from your other documents",
         "name_empty": "Name is empty: {docs}",
         "dob_match": "Date of birth matches: {docs}",
         "dob_year_only": "Only the year of birth can be compared: {docs}",
         "dob_mismatch": "Date of birth does not match: {docs}",
+        "dob_odd_one": "{doc} date of birth is different from your other documents",
         "dob_empty": "Date of birth is empty: {docs}",
         "gender_match": "Gender matches: {docs}",
         "gender_mismatch": "Gender does not match: {docs}",
@@ -29,10 +31,12 @@ TITLES = {
         "name_match": "பெயர் பொருந்துகிறது: {docs}",
         "name_check": "பெயரில் சிறு வேறுபாடு உள்ளது: {docs}",
         "name_mismatch": "பெயர் பொருந்தவில்லை: {docs}",
+        "name_odd_one": "{doc}: பெயர் உங்கள் மற்ற ஆவணங்களிலிருந்து வேறுபடுகிறது",
         "name_empty": "பெயர் காலியாக உள்ளது: {docs}",
         "dob_match": "பிறந்த தேதி பொருந்துகிறது: {docs}",
         "dob_year_only": "பிறந்த ஆண்டை மட்டுமே ஒப்பிட முடிந்தது: {docs}",
         "dob_mismatch": "பிறந்த தேதி பொருந்தவில்லை: {docs}",
+        "dob_odd_one": "{doc}: பிறந்த தேதி உங்கள் மற்ற ஆவணங்களிலிருந்து வேறுபடுகிறது",
         "dob_empty": "பிறந்த தேதி காலியாக உள்ளது: {docs}",
         "gender_match": "பாலினம் பொருந்துகிறது: {docs}",
         "gender_mismatch": "பாலினம் பொருந்தவில்லை: {docs}",
@@ -53,6 +57,18 @@ FIXES = {
                       "before you apply.",
         "fix_name": "Update the name at an Aadhaar Seva Kendra, or get the certificate corrected at the office "
                     "that issued it, so that every document shows the same name.",
+        "fix_name_aadhaar": "Your other documents agree with each other. Update the name on your Aadhaar at an "
+                            "Aadhaar Seva Kendra so that it matches them.",
+        "fix_name_certificate": "Your other documents agree with each other. Get this certificate corrected at the "
+                                "office that issued it, or apply for a corrected one at an e-Sevai centre.",
+        "fix_name_marksheet": "Your other documents agree with each other. Ask your school or the exam board to "
+                              "correct the name on your marksheet.",
+        "fix_dob_aadhaar": "Your other documents agree with each other. Update the date of birth on your Aadhaar at "
+                           "an Aadhaar Seva Kendra so that it matches them.",
+        "fix_dob_certificate": "Your other documents agree with each other. Get this certificate corrected at the "
+                               "office that issued it, or apply for a corrected one at an e-Sevai centre.",
+        "fix_dob_marksheet": "Your other documents agree with each other. Ask your school or the exam board to "
+                             "correct the date of birth on your marksheet.",
         "fill_field": "This detail is empty. Type it in the form above exactly as it is printed on the document.",
         "fix_dob": "Update the date of birth at an Aadhaar Seva Kendra, or get the marksheet corrected by your "
                    "school / exam board, so that both show the same date.",
@@ -72,6 +88,18 @@ FIXES = {
                       "திருத்திக்கொள்ளுங்கள்.",
         "fix_name": "எல்லா ஆவணங்களிலும் ஒரே பெயர் இருக்கும்படி, ஆதார் சேவை மையத்தில் பெயரைப் புதுப்பிக்கவும் அல்லது "
                     "சான்றிதழை வழங்கிய அலுவலகத்தில் திருத்தவும்.",
+        "fix_name_aadhaar": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. அவற்றுடன் பொருந்தும்படி, ஆதார் சேவை "
+                            "மையத்தில் உங்கள் ஆதாரில் உள்ள பெயரைப் புதுப்பிக்கவும்.",
+        "fix_name_certificate": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. இந்தச் சான்றிதழை வழங்கிய "
+                                "அலுவலகத்தில் திருத்தவும், அல்லது இ-சேவை மையத்தில் திருத்திய சான்றிதழுக்கு விண்ணப்பிக்கவும்.",
+        "fix_name_marksheet": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. மதிப்பெண் சான்றிதழில் உள்ள பெயரைத் "
+                              "திருத்த உங்கள் பள்ளியையோ தேர்வு வாரியத்தையோ அணுகவும்.",
+        "fix_dob_aadhaar": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. அவற்றுடன் பொருந்தும்படி, ஆதார் சேவை "
+                           "மையத்தில் உங்கள் ஆதாரில் உள்ள பிறந்த தேதியைப் புதுப்பிக்கவும்.",
+        "fix_dob_certificate": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. இந்தச் சான்றிதழை வழங்கிய "
+                               "அலுவலகத்தில் திருத்தவும், அல்லது இ-சேவை மையத்தில் திருத்திய சான்றிதழுக்கு விண்ணப்பிக்கவும்.",
+        "fix_dob_marksheet": "உங்கள் மற்ற ஆவணங்கள் ஒன்றோடொன்று பொருந்துகின்றன. மதிப்பெண் சான்றிதழில் உள்ள பிறந்த "
+                             "தேதியைத் திருத்த உங்கள் பள்ளியையோ தேர்வு வாரியத்தையோ அணுகவும்.",
         "fill_field": "இந்த விவரம் காலியாக உள்ளது. ஆவணத்தில் அச்சிடப்பட்டுள்ளபடியே மேலே உள்ள படிவத்தில் உள்ளிடவும்.",
         "fix_dob": "இரண்டிலும் ஒரே தேதி இருக்கும்படி, ஆதார் சேவை மையத்தில் பிறந்த தேதியைப் புதுப்பிக்கவும் அல்லது "
                    "பள்ளி / தேர்வு வாரியம் மூலம் மதிப்பெண் சான்றிதழைத் திருத்தவும்.",

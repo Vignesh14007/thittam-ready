@@ -218,3 +218,201 @@ def test_photo_texts_in_both_languages():
     for lang in ("en", "ta"):
         assert "{n}" in TEXTS[lang]["photos_added"] and "{max}" in TEXTS[lang]["photos_added"]
         assert TEXTS[lang]["remove_photo"] and TEXTS[lang]["max_reached"]
+
+
+# ---------- UI redesign, stage 1: stepper, checklist, compact cards, sticky bar ----------
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_progress_stepper_has_four_steps(client, lang):
+    html = client.get(f"/?lang={lang}").text
+    assert 'id="stepper"' in html and f'aria-label="{TEXTS[lang]["progress_label"]}"' in html
+    for n, label in enumerate(TEXTS[lang]["stepper"], start=1):
+        assert f'data-step="{n}"' in html and label in html
+    assert 'data-step="5"' not in html
+    assert 'setAttribute("aria-current", "step")' in html  # JS marks the current step for screen readers
+
+
+def test_document_checklist_follows_the_scheme(client):
+    html = client.get("/").text
+    for doc in ("aadhaar", "community", "income", "marksheet"):
+        assert f'data-doc="{doc}"' in html
+    # required documents come from rules/*.yaml: Pudhumai Penn needs only Aadhaar + marksheet
+    assert '"pudhumai_penn": ["aadhaar", "marksheet"]' in html
+    assert '"bc_mbc_dnc_postmatric": ["aadhaar", "community", "income", "marksheet"]' in html
+    # the scheme is chosen in Step 2, before the photos, because it decides the checklist
+    assert html.index('id="scheme"') < html.index('id="checklist"') < html.index('id="camera-input"')
+
+
+def test_cards_fold_after_confirm_and_photo_can_be_enlarged(client):
+    html = client.get("/").text
+    assert "function buildCard" in html and "T.details_confirmed" in html and "T.edit" in html
+    assert "r.confirmed = null" in html  # "Edit" asks for a new confirmation before the report uses it
+    assert 'id="photo-dialog"' in html and "showModal()" in html
+
+
+def test_sticky_next_action_bar_on_phones_only(client):
+    html = client.get("/").text
+    bar = html[html.index('id="next-bar"'):]
+    bar = bar[:bar.index(">")]
+    assert "fixed" in bar and "bottom-0" in bar and "lg:hidden" in bar and "no-print" in bar
+    assert 'id="next-btn"' in html and 'filesInput.click()' in html
+
+
+def test_stage1_texts_in_both_languages():
+    for lang in ("en", "ta"):
+        t = TEXTS[lang]
+        assert len(t["stepper"]) == 4 and "Step 4" in TEXTS["en"]["step4"] and "படி 4" in TEXTS["ta"]["step4"]
+        assert "{doc}" in t["bar_add"] and "{doc}" in t["bar_check"] and "{docs}" in t["still_needed"]
+
+
+# ---------- UI redesign, stage 2: readability + accessibility ----------
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_first_screen_has_value_line_trust_badges_and_student_note(client, lang):
+    html = client.get(f"/?lang={lang}").text
+    t = TEXTS[lang]
+    assert f">{t['hero']}</h1>" in html and len(t["badges"]) == 3
+    for badge in t["badges"]:
+        assert badge in html
+    assert html.count(t["footer_note"]) >= 2  # under the badges and in the footer
+
+
+def test_readable_sizes_and_big_tap_targets(client):
+    html = client.get("/").text
+    assert "text-xs" not in html  # nothing smaller than 14 px; body copy is text-base (16 px)
+    assert html.count("upload-btn block") == 2 and html.count("min-h-12 py-3") >= 2  # both upload buttons >= 48 px
+    assert html.count('class="flex min-h-12 items-start gap-3 py-3 cursor-pointer">') == 2  # consent + 18+ rows
+    assert 'class="mt-0.5 h-6 w-6' in html
+    assert 'class="inline-flex min-h-12 items-center rounded-full' in html  # language toggle
+
+
+def test_focus_outline_and_tamil_line_height_in_css(client):
+    css = client.get("/static/app.css").text
+    assert ":focus-visible" in css and ".upload-btn:focus-within" in css
+    assert ":lang(ta)" in css
+
+
+def test_photos_are_read_one_by_one_with_a_progress_message(client):
+    html = client.get("/").text
+    # one /api/extract call per photo (same API and checks), so the page can say "Photo 2 of 3"
+    assert 'form.append("files", f)' in html and "T.reading_photo" in html
+    assert 'role="status"' in html and 'setAttribute("role", "alert")' in html and "prefers-reduced-motion" in html
+    for lang in ("en", "ta"):
+        assert "{i}" in TEXTS[lang]["reading_photo"] and "{n}" in TEXTS[lang]["reading_photo"]
+
+
+# ---------- UI redesign, stage 3: report + print ----------
+
+def test_status_card_and_fix_chip_texts_cover_every_status():
+    for lang in ("en", "ta"):
+        t = TEXTS[lang]
+        assert set(t["status_meaning"]) == set(t["report_status"])  # one-line meaning for every status
+        assert set(t["status_chip"]) == {"fail", "warn", "confirm"}
+        icons = {"fail": "❌", "warn": "⚠️", "confirm": "❔"}
+        for k, chip in t["status_chip"].items():  # icon AND a word, never colour alone
+            assert chip.startswith(icons[k]) and len(chip) > len(icons[k]) + 1
+        assert "{date}" in t["printed_on"]
+
+
+def test_report_has_big_status_card_numbered_cards_and_short_links(client):
+    html = client.get("/").text
+    assert "T.status_meaning[data.status]" in html and "text-5xl" in html  # big score
+    assert "T.status_chip[s.priority]" in html and "num.textContent = k + 1" in html
+    assert "new URL(url).hostname" in html and '" ↗"' in html  # "bcw.tn.gov.in ↗"
+    assert "T.sources_title" in html  # full addresses listed once, so they show on paper
+
+
+def test_print_layout_is_a4_report_only(client):
+    html = client.get("/").text
+    style = html[html.index("@media print"):]
+    style = style[:style.index("</style>")]
+    assert "size: A4" in style and ".print-only { display: block" in style and "break-inside: avoid" in style
+    assert ".no-print, header, footer, dialog { display: none" in style
+    # photos, forms, questions and the phone bar are all marked no-print
+    for el_id in ("step1", "step2", "step3", "next-bar", "photo-dialog", "save-box"):
+        tag = html[html.index(f'id="{el_id}"'):]
+        assert "no-print" in tag[:tag.index(">")], el_id
+    assert "T.printed_on" in html and "T.footer_note" in html  # date + "student project" on paper
+
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_step1_folds_to_one_line_after_agreeing(client, lang):
+    html = client.get(f"/?lang={lang}").text
+    t = TEXTS[lang]
+    assert t["consent_folded"].startswith("✅") and "18+" in t["consent_folded"]
+    assert 'id="consent-folded"' in html and t["consent_folded"] in html and t["view_details"] in html
+    # the checkboxes are inside the foldable notice, and the folded line starts hidden
+    assert html.index('id="consent-full"') < html.index('id="agree"') < html.index('id="adult"')
+    folded = html[html.index('id="consent-folded"'):]
+    assert " hidden>" in folded[:folded.index(">") + 1]
+    assert "if (agree.checked && adult.checked) foldConsent(true)" in html and "foldConsent(false)" in html
+
+
+# ---------- UI round 2: desktop layout + phone fixes ----------
+
+def test_containers_phone_tablet_desktop(client):
+    html = client.get("/").text
+    assert html.count("max-w-xl md:max-w-3xl lg:max-w-6xl") == 3  # header, main, footer
+    assert "lg:grid lg:grid-cols-12" in html and 'class="min-w-0 lg:col-span-8"' in html
+
+
+def test_desktop_sticky_side_panel_replaces_the_phone_bar(client):
+    html = client.get("/").text
+    side = html[html.index('<aside id="side-panel"'):html.index("</aside>")]
+    assert "lg:col-span-4" in side and "lg:sticky lg:top-6" in side and side.count("hidden lg:") == 1
+    assert 'class="stepper-v"' in side and 'class="doc-checklist' in side and "photo-count" in side
+    assert 'id="side-next-btn"' in side and 'id="report-side"' in side
+    for n in range(1, 5):
+        assert f'data-step="{n}"' in side
+    bar = html[html.index('id="next-bar"'):]
+    assert "lg:hidden" in bar[:bar.index(">")]
+    assert 'querySelectorAll("#stepper li, .stepper-v li")' in html and 'querySelectorAll(".doc-checklist li")' in html
+
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_desktop_hero_how_it_works(client, lang):
+    html = client.get(f"/?lang={lang}").text
+    t = TEXTS[lang]
+    assert len(t["how_steps"]) == 3 and t["how_title"] in html
+    for line in t["how_steps"]:
+        assert line in html
+
+
+def test_report_pieces_move_to_side_panel_on_desktop_and_back_for_print(client):
+    html = client.get("/").text
+    assert 'window.matchMedia("(min-width: 1024px)")' in html
+    assert "reportSide.replaceChildren(...[parts.card, saveBox, parts.sources]" in html
+    assert 'addEventListener("beforeprint"' in html and 'addEventListener("afterprint"' in html
+    assert "#side-panel { display: block !important" in html  # fallback: never lose the status card on paper
+
+
+def test_desktop_photo_cards_and_readable_width(client):
+    html = client.get("/").text
+    assert '" lg:grid lg:grid-cols-[11rem_1fr]"' in html and "lg:flex-col" in html
+    assert "lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-3" in html  # form fields in two columns
+    assert html.count("max-w-prose") >= 4
+
+
+def test_phone_fixes_round_2(client):
+    html = client.get("/").text
+    # 8. bottom padding follows the bar's real height
+    assert "pb-[var(--bar-h,7rem)] lg:pb-0" in html and "--bar-h" in html and "new ResizeObserver" in html
+    # 9. after the report the bar prints; "See my report" is gone, the shortcut shows only when the report is off screen
+    assert '[T.print_btn, "print"]' in html and "T.bar_report," not in html
+    assert "nextReportBtn.hidden = !(reportShown && !reportInView)" in html and "IntersectionObserver" in html
+    # 10. shorter Tamil bar text
+    assert TEXTS["ta"]["bar_agree"] == "☑️ இரண்டு பெட்டிகளையும் டிக் செய்யவும்"
+    # 11. Tamil headline one size smaller on phones
+    ta = client.get("/?lang=ta").text
+    assert '<h1 class="text-lg max-w-prose' in ta and '<h1 class="text-xl max-w-prose' in html
+
+
+# ---------- UI round 3 ----------
+
+def test_side_panel_stepper_always_first_and_sources_are_links(client):
+    html = client.get("/").text
+    side = html[html.index('<aside id="side-panel"'):html.index("</aside>")]
+    assert side.index('class="stepper-v"') < side.index('id="report-side"')
+    assert "order-first" not in side  # nothing is ever placed above the stepper
+    # official sources: "site ↗" links on screen, the full address only on paper
+    assert 'link.classList.add("print:hidden")' in html and '"hidden break-all print:inline"' in html

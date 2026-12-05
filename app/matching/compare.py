@@ -12,6 +12,7 @@ or date, so it is safe to log and (later) to send to Gemini:
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from itertools import combinations
 
 from app.matching.tamil_name import compare_names
 
@@ -132,3 +133,30 @@ def check_gender(docs: list[Doc]) -> list[dict]:
         out.append(item("gender_match", "pass", [ref, other]) if same
                    else item("gender_mismatch", "fail", [ref, other], "fix_gender"))
     return out
+
+
+# ---------- agreement table (for the report's "odd one out" vote) ----------
+
+def _dob_status(a: tuple, b: tuple) -> str:
+    (ya, da), (yb, db) = a, b
+    if da and db:
+        return "pass" if da == db else "fail"
+    return "warn" if ya == yb else "fail"  # a year-only DOB can only agree by year
+
+
+def agreement(docs: list[Doc]) -> dict:
+    """Every PAIR of documents that both show a name (or a date of birth), with pass / warn / fail only.
+
+    check_names compares each document with the Aadhaar only; this table also says whether the other
+    documents agree with EACH OTHER, so the report can find the one document that is different.
+    Anonymous like every item: indexes, document labels and statuses, never a name or a date.
+    """
+    named = [d for d in docs if d.doc_type in DOC_TYPES and d.value("name") is not None]
+    names = [{"idx": [a.index, b.index], "docs": [a.label, b.label],
+              "status": STATUS[compare_names(a.value("name"), b.value("name")).status]}
+             for a, b in combinations(named, 2)]
+    dated = [(d, parse_dob(d.value("dob"))) for d in docs]
+    dated = [(d, p) for d, p in dated if p is not None]
+    dobs = [{"idx": [a.index, b.index], "docs": [a.label, b.label], "status": _dob_status(pa, pb)}
+            for (a, pa), (b, pb) in combinations(dated, 2)]
+    return {"name": names, "dob": dobs}

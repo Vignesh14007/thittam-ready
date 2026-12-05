@@ -1,123 +1,246 @@
 {% extends "base.html" %}
+{% block body_extra %}pb-[var(--bar-h,7rem)] lg:pb-0{% endblock %}
 {% block content %}
-<p class="no-print text-slate-600 mb-6">{{ t.tagline }}</p>
+<div class="no-print mb-6 lg:mb-8 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+ <div class="lg:col-span-8">
+  <h1 class="{{ 'text-lg' if t.html_lang == 'ta' else 'text-xl' }} max-w-prose font-bold leading-snug text-slate-900 md:text-2xl lg:text-3xl">{{ t.hero }}</h1>
+  <ul class="mt-3 flex flex-wrap gap-2" aria-label="{{ t.tagline }}">
+    {% for b in t.badges %}<li class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">{{ b }}</li>{% endfor %}
+  </ul>
+  <p class="mt-2 text-base text-slate-700">{{ t.footer_note }}</p>
+ </div>
+ <div class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-4 lg:block">
+  <h2 class="font-semibold text-slate-900">{{ t.how_title }}</h2>
+  <ol class="mt-3 space-y-3">
+    {% for line in t.how_steps %}<li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white" aria-hidden="true">{{ loop.index }}</span><span>{{ line }}</span></li>{% endfor %}
+  </ol>
+ </div>
+</div>
 
+<!-- Progress stepper: (1) Agree -> (2) Add documents -> (3) Check details -> (4) Report. JS marks the current step. -->
+<nav aria-label="{{ t.progress_label }}" class="no-print mb-6 lg:hidden">
+  <ol id="stepper" class="grid grid-cols-4 gap-1">
+    {% for label in t.stepper %}
+    <li data-step="{{ loop.index }}" class="relative flex flex-col items-center gap-1 px-1 text-center">
+      {% if not loop.last %}<span aria-hidden="true" class="absolute top-[18px] left-[calc(50%+22px)] right-[calc(-50%+22px)] h-0.5 bg-slate-300"></span>{% endif %}
+      <span class="step-dot flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-300 bg-white font-bold text-slate-600" aria-hidden="true">{{ loop.index }}</span>
+      <span class="step-label text-sm leading-snug text-slate-600">{{ label }}<span class="step-done sr-only"></span></span>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+
+<div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+<div class="min-w-0 lg:col-span-8">
 <!-- Step 1: consent + 18+ -->
-<section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
-  <h2 class="font-semibold text-emerald-700 mb-3">{{ t.step1 }}</h2>
+<section id="step1" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
+  <!-- Folded to one line once both boxes are ticked; "View details" opens the full notice (and the boxes) again. -->
+  <div id="consent-folded" class="flex flex-wrap items-center justify-between gap-x-3" hidden>
+    <p class="font-medium text-slate-900">{{ t.consent_folded }}</p>
+    <button type="button" id="consent-open" aria-controls="consent-full" aria-expanded="false"
+            class="min-h-12 rounded-lg px-2 font-medium text-emerald-800 underline">{{ t.view_details }}</button>
+  </div>
+  <div id="consent-full">
+  <h2 class="font-semibold text-emerald-800 mb-3">{{ t.step1 }}</h2>
   <h3 class="font-medium mb-2">{{ t.consent_title }}</h3>
-  <ul class="list-disc pl-5 space-y-2 text-sm text-slate-700 mb-4">
+  <ul class="list-disc pl-5 space-y-2 text-base text-slate-700 mb-4 max-w-prose">
     {% for point in t.consent_points %}<li>{{ point }}</li>{% endfor %}
   </ul>
-  <label class="flex items-start gap-3 py-2 cursor-pointer">
-    <input type="checkbox" id="agree" class="mt-1 h-5 w-5 accent-emerald-600">
+  <label class="flex min-h-12 items-start gap-3 py-3 cursor-pointer">
+    <input type="checkbox" id="agree" class="mt-0.5 h-6 w-6 shrink-0 accent-emerald-700">
     <span>{{ t.agree }}</span>
   </label>
-  <label class="flex items-start gap-3 py-2 cursor-pointer">
-    <input type="checkbox" id="adult" class="mt-1 h-5 w-5 accent-emerald-600">
+  <label class="flex min-h-12 items-start gap-3 py-3 cursor-pointer">
+    <input type="checkbox" id="adult" class="mt-0.5 h-6 w-6 shrink-0 accent-emerald-700">
     <span>{{ t.adult }}</span>
   </label>
+  </div>
 </section>
 
-<!-- Step 2: upload (locked until both boxes are ticked) -->
+<!-- Step 2: scheme + document checklist + upload (locked until both boxes are ticked) -->
 <section id="step2" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5 opacity-50">
-  <h2 class="font-semibold text-emerald-700 mb-1">{{ t.step2 }}</h2>
-  <p class="text-sm text-slate-600 mb-4">{{ t.step2_hint }}</p>
-  <p id="locked-msg" class="text-sm text-amber-700 mb-3">{{ t.locked }}</p>
+  <h2 class="font-semibold text-emerald-800 mb-1">{{ t.step2 }}</h2>
+  <p class="text-base text-slate-600 mb-4 max-w-prose">{{ t.step2_hint }}</p>
+  <!-- The scheme decides which documents are needed, so it is asked first. -->
+  <label class="block text-base font-medium text-slate-800 mb-4">{{ t.scheme_label }}
+    <select id="scheme" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+      {% for s in schemes %}<option value="{{ s.id }}">{{ s.name_ta if t.html_lang == "ta" else s.name_en }}</option>{% endfor %}
+    </select>
+  </label>
+  <!-- Checklist: ✅ added / ⬜ not yet, from the doc_type the server detected. -->
+  <h3 class="text-base font-semibold text-slate-800 mb-1 lg:hidden">{{ t.checklist_title }}</h3>
+  <ul id="checklist" class="doc-checklist lg:hidden mb-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+    {% for d in ("aadhaar", "community", "income", "marksheet") %}
+    <li data-doc="{{ d }}" class="flex min-h-12 items-center gap-3 px-3 py-2">
+      <span class="doc-icon text-lg" aria-hidden="true">⬜</span>
+      <span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+        <span>{{ t.doc_types[d] }}</span>
+        <span class="doc-state text-sm text-slate-600">{{ t.doc_missing }}</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p id="still-needed" class="still-needed mb-4 text-base font-medium text-slate-700 lg:hidden" aria-live="polite"></p>
+  <p id="locked-msg" class="text-base font-medium text-amber-800 mb-3">{{ t.locked }}</p>
   <div class="grid gap-3 sm:grid-cols-2">
     <!-- capture="environment" opens the back camera directly on phones -->
-    <label class="upload-btn block text-center rounded-xl bg-emerald-600 text-white font-medium py-3 px-4 cursor-not-allowed">
+    <label class="upload-btn block text-center rounded-xl bg-emerald-700 text-white font-medium min-h-12 py-3 px-4 cursor-not-allowed">
       {{ t.take_photo }}
       <input type="file" id="camera-input" accept="image/jpeg,image/png" capture="environment" class="sr-only" disabled>
     </label>
-    <label class="upload-btn block text-center rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4 cursor-not-allowed">
+    <label class="upload-btn block text-center rounded-xl border-2 border-emerald-700 text-emerald-800 font-medium min-h-12 py-3 px-4 cursor-not-allowed">
       {{ t.choose_files }}
       <input type="file" id="files-input" accept="image/jpeg,image/png" multiple class="sr-only" disabled>
     </label>
   </div>
   <!-- "2 of 5 photos added": photos are added one at a time and kept until removed -->
-  <p id="photo-count" class="mt-3 text-sm font-medium text-emerald-700" hidden></p>
+  <p id="photo-count" class="photo-count mt-3 text-base font-medium text-emerald-800 lg:hidden" hidden></p>
+  <div id="status" class="mt-3" role="status" aria-live="polite" hidden></div>
 </section>
 
-<!-- Step 3: result -->
-<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-  <h2 class="no-print font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
-  <div id="result" class="no-print text-sm text-slate-500">
-    <p id="result-placeholder">{{ t.result_placeholder }}</p>
-    <p id="status" class="mb-3" aria-live="polite" hidden></p>
-    <div id="cards"></div>
-  </div>
-  <!-- Shown after every document's details are confirmed -->
-  <div id="report-box" class="mt-6 border-t border-slate-200 pt-4" hidden>
-   <div class="no-print">
-    <h3 class="font-semibold text-slate-800 mb-2">{{ t.report_title }}</h3>
-    <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.scheme_label }}
-      <select id="scheme" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-        {% for s in schemes %}<option value="{{ s.id }}">{{ s.name_ta if t.html_lang == "ta" else s.name_en }}</option>{% endfor %}
+<!-- Step 3: one compact card per photo (thumbnail, type, masking, Remove + the editable details), then the questions -->
+<section id="step3" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-5">
+  <h2 class="font-semibold text-emerald-800 mb-2">{{ t.step3 }}</h2>
+  <p id="details-placeholder" class="rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-600">{{ t.details_placeholder }}</p>
+  <div id="cards" class="space-y-3"></div>
+  <!-- Phase 4: eligibility. Questions that are not in the documents; gender, community and
+       income come from the confirmed forms above. Shown once there is a document to check. -->
+  <div id="questions-box" class="mt-6 border-t border-slate-200 pt-4 lg:grid lg:grid-cols-2 lg:gap-x-4" hidden>
+    <h3 class="font-semibold text-slate-800 lg:col-span-2">{{ t.elig_title }}</h3>
+    <p class="text-sm text-slate-600 mb-3 lg:col-span-2">{{ t.elig_note }}</p>
+    <label class="block text-base font-medium text-slate-800 mb-3">{{ t.course_label }}
+      <select id="course-level" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.course_levels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <!-- Phase 4: eligibility. Two questions that are not in the documents; gender, community and
-         income come from the confirmed forms above. -->
-    <div class="mt-6 border-t border-slate-200 pt-4">
-      <h3 class="font-semibold text-slate-800">{{ t.elig_title }}</h3>
-      <p class="text-xs text-slate-500 mb-3">{{ t.elig_note }}</p>
-      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.course_label }}
-        <select id="course-level" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.course_levels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.school_label }}
-        <select id="govt-school" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.school_options.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.college_type_label }}
-        <select id="college-type" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.college_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label id="ug-course-box" class="hidden block text-sm font-medium text-slate-700 mb-3">{{ t.ug_course_label }}
-        <select id="ug-course" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.ug_courses.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label id="seat-quota-box" class="hidden block text-sm font-medium text-slate-700 mb-3">{{ t.seat_quota_label }}
-        <select id="seat-quota" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.seat_quotas.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.first_grad_label }}
-        <select id="first-grad" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
-          <option value="">{{ t.choose }}</option>
-          {% for value, label in t.yes_no.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-    </div>
-   </div>
-    <!-- Phase 5: the final report (summary, "not eligible" banner, fix plan), from /api/report -->
-    <div id="report" class="mt-4 text-sm" aria-live="polite"></div>
-    <!-- Save without storage: both are made in the browser; nothing is sent to the server. -->
-    <div id="save-box" class="no-print mt-5 grid gap-3 sm:grid-cols-2" hidden>
-      <button type="button" id="print-btn"
-              class="rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4">{{ t.print_btn }}</button>
-      <!-- Hidden unless the scheme has an OFFICIAL deadline in rules/*.yaml (none has one yet: never guessed) -->
-      <button type="button" id="calendar-btn" hidden
-              class="rounded-xl border-2 border-emerald-600 text-emerald-700 font-medium py-3 px-4">{{ t.calendar_btn }}</button>
-      <p class="sm:col-span-2 text-xs text-slate-500">{{ t.save_note }}</p>
-    </div>
+    <label class="block text-base font-medium text-slate-800 mb-3">{{ t.school_label }}
+      <select id="govt-school" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.school_options.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block text-base font-medium text-slate-800 mb-3">{{ t.college_type_label }}
+      <select id="college-type" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.college_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label id="ug-course-box" class="hidden block text-base font-medium text-slate-800 mb-3">{{ t.ug_course_label }}
+      <select id="ug-course" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.ug_courses.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label id="seat-quota-box" class="hidden block text-base font-medium text-slate-800 mb-3">{{ t.seat_quota_label }}
+      <select id="seat-quota" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.seat_quotas.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block text-base font-medium text-slate-800 mb-3">{{ t.first_grad_label }}
+      <select id="first-grad" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ t.choose }}</option>
+        {% for value, label in t.yes_no.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
   </div>
 </section>
+
+<!-- Step 4: the final report (summary, "not eligible" banner, fix plan), from /api/report -->
+<section id="step4" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+  <h2 class="no-print font-semibold text-emerald-800 mb-2">{{ t.step4 }}</h2>
+  <p id="result-placeholder" class="no-print rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-600">{{ t.result_placeholder }}</p>
+  <div id="report" class="text-base" aria-live="polite"></div>
+  <!-- Save without storage: both are made in the browser; nothing is sent to the server. -->
+  <div id="save-box" class="no-print mt-5 grid gap-3 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1" hidden>
+    <button type="button" id="print-btn"
+            class="rounded-xl border-2 border-emerald-700 text-emerald-800 font-medium min-h-12 py-3 px-4">{{ t.print_btn }}</button>
+    <!-- Hidden unless the scheme has an OFFICIAL deadline in rules/*.yaml (none has one yet: never guessed) -->
+    <button type="button" id="calendar-btn" hidden
+            class="rounded-xl border-2 border-emerald-700 text-emerald-800 font-medium min-h-12 py-3 px-4">{{ t.calendar_btn }}</button>
+    <p class="sm:col-span-2 lg:col-span-1 text-sm text-slate-600">{{ t.save_note }}</p>
+  </div>
+</section>
+</div>
+
+<!-- Desktop: sticky summary panel. Replaces the phone's bottom bar. After the report it also holds the
+     status card, the Print button and the official sources (moved here by placeReport()). -->
+<aside id="side-panel" aria-label="{{ t.summary_label }}"
+       class="hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+  <div id="side-progress" class="no-print rounded-2xl border border-slate-200 bg-white p-5">
+    <nav aria-label="{{ t.progress_label }}">
+      <ol class="stepper-v">
+        {% for label in t.stepper %}
+        <li data-step="{{ loop.index }}" class="relative flex items-center gap-3 pb-4 last:pb-0">
+          {% if not loop.last %}<span aria-hidden="true" class="absolute left-[17px] top-9 bottom-0 w-0.5 bg-slate-300"></span>{% endif %}
+          <span class="step-dot flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-300 bg-white font-bold text-slate-600" aria-hidden="true">{{ loop.index }}</span>
+          <span class="step-label text-sm leading-snug text-slate-600">{{ label }}<span class="step-done sr-only"></span></span>
+        </li>
+        {% endfor %}
+      </ol>
+    </nav>
+    <div id="side-docs" class="mt-5 border-t border-slate-200 pt-4">
+      <h3 class="mb-1 text-base font-semibold text-slate-800">{{ t.checklist_title }}</h3>
+      <ul class="doc-checklist mb-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+      {% for d in ("aadhaar", "community", "income", "marksheet") %}
+      <li data-doc="{{ d }}" class="flex min-h-12 items-center gap-3 px-3 py-2">
+        <span class="doc-icon text-lg" aria-hidden="true">⬜</span>
+        <span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <span>{{ t.doc_types[d] }}</span>
+          <span class="doc-state text-sm text-slate-600">{{ t.doc_missing }}</span>
+        </span>
+      </li>
+      {% endfor %}
+      </ul>
+      <p class="still-needed text-base font-medium text-slate-700"></p>
+      <p class="photo-count photo-count-short mt-2 text-base font-medium text-emerald-800" hidden></p>
+    </div>
+    <button type="button" id="side-next-btn" class="mt-4 min-h-12 w-full rounded-xl bg-emerald-700 px-4 py-2 font-semibold leading-snug text-white"></button>
+  </div>
+  <div id="report-side" class="space-y-4" hidden></div>
+</aside>
+</div>
+
+<!-- Tap a thumbnail to see the (already masked) photo bigger. The image stays in this page only. -->
+<dialog id="photo-dialog" class="no-print m-auto w-[min(94vw,40rem)] rounded-2xl bg-white p-0 backdrop:bg-slate-900/70"
+        aria-labelledby="photo-dialog-title">
+  <div class="p-3">
+    <p id="photo-dialog-title" class="mb-2 font-semibold text-slate-800"></p>
+    <img id="photo-big" alt="" class="w-full rounded-lg border border-slate-200">
+    <form method="dialog">
+      <button class="mt-3 min-h-12 w-full rounded-xl border-2 border-emerald-700 py-3 font-medium text-emerald-800">{{ t.close }}</button>
+    </form>
+  </div>
+</dialog>
+
+<!-- Phones: a sticky bar that always shows the next thing to do. -->
+<div id="next-bar" class="no-print fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:hidden">
+  <div class="mx-auto flex max-w-3xl gap-2">
+    <button type="button" id="next-btn" class="min-h-12 flex-1 rounded-xl bg-emerald-700 px-4 py-2 font-semibold leading-snug text-white"></button>
+    <button type="button" id="next-report-btn" hidden
+            class="min-h-12 shrink-0 rounded-xl border-2 border-emerald-700 px-3 font-semibold text-emerald-800">{{ t.bar_report_short }}</button>
+  </div>
+</div>
+<p id="sr-live" class="sr-only" aria-live="polite"></p>
 
 <style>
   /* "Print / Save as PDF" prints only the report: no upload steps, photos, forms, header or footer. */
+  .spinner { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  .print-only { display: none; }
   @media print {
-    .no-print, header, footer { display: none !important; }
-    section { border: 0 !important; box-shadow: none !important; }
+    @page { size: A4; margin: 14mm; }
+    .no-print, header, footer, dialog { display: none !important; }
+    .print-only { display: block !important; }
+    #side-panel { display: block !important; position: static !important; max-height: none !important; overflow: visible !important; }
+    body { background: #fff !important; padding: 0 !important; font-size: 11pt; line-height: 1.5; }
+    main { max-width: none !important; padding: 0 !important; }
+    section { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+    .avoid-break { break-inside: avoid; }
+    #report a { min-height: 0 !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 
@@ -140,23 +263,45 @@
     "priority_labels": t.priority_labels, "no_steps": t.no_steps, "whats_ok": t.whats_ok,
     "official_source": t.official_source, "deadline_event": t.deadline_event,
     "photos_added": t.photos_added, "max_reached": t.max_reached, "remove_photo": t.remove_photo,
+    "step_done": t.step_done, "doc_added": t.doc_added, "doc_missing": t.doc_missing,
+    "doc_optional": t.doc_optional, "still_needed": t.still_needed, "all_added": t.all_added,
+    "details_confirmed": t.details_confirmed, "edit": t.edit, "enlarge": t.enlarge,
+    "bar_agree": t.bar_agree, "bar_add": t.bar_add, "bar_add_more": t.bar_add_more,
+    "bar_reading": t.bar_reading, "bar_check": t.bar_check, "bar_report": t.bar_report,
+    "bar_remove": t.bar_remove, "reading_photo": t.reading_photo, "reading_wait": t.reading_wait,
+    "checking_report": t.checking_report, "error_title": t.error_title, "report_title": t.report_title,
+    "footer_note": t.footer_note, "score_heading": t.score_heading, "score_how": t.score_how,
+    "status_meaning": t.status_meaning, "status_chip": t.status_chip, "printed_on": t.printed_on,
+    "sources_title": t.sources_title, "new_tab": t.new_tab, "explanation_title": t.explanation_title,
+    "print_btn": t.print_btn, "photos_added_short": t.photos_added_short,
   } | tojson }};
   const LANG = {{ t.html_lang | tojson }};
+  // Documents each scheme needs (rules/*.yaml), for the checklist in Step 2.
+  const REQUIRED = { {% for s in schemes %}{{ s.id | tojson }}: {{ s.required_documents | list | tojson }}, {% endfor %} };
+  const DOC_ORDER = ["aadhaar", "community", "income", "marksheet"];
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
   const MAX_FILES = 5;
   const agree = document.getElementById("agree");
   const adult = document.getElementById("adult");
   const step2 = document.getElementById("step2");
   const lockedMsg = document.getElementById("locked-msg");
-  const inputs = [document.getElementById("camera-input"), document.getElementById("files-input")];
+  const cameraInput = document.getElementById("camera-input");
+  const filesInput = document.getElementById("files-input");
+  const inputs = [cameraInput, filesInput];
   const statusEl = document.getElementById("status");
   const cardsEl = document.getElementById("cards");
   const placeholder = document.getElementById("result-placeholder");
+  const detailsPlaceholder = document.getElementById("details-placeholder");
   const photoCount = document.getElementById("photo-count");
+  const questionsBox = document.getElementById("questions-box");
+  const srLive = document.getElementById("sr-live");
+  let current = [];  // every photo added so far (results of /api/extract), kept until the user removes it
+  let uploading = false;
+  let reportShown = false;
 
   function update() {
     const ok = agree.checked && adult.checked;
-    const canAdd = ok && current.length < MAX_FILES;  // at most 5 photos in total
+    const canAdd = ok && current.length < MAX_FILES && !uploading;  // at most 5 photos in total
     inputs.forEach((el) => { el.disabled = !canAdd; if (!ok) el.value = ""; });
     document.querySelectorAll(".upload-btn").forEach((el) => {
       el.classList.toggle("cursor-not-allowed", !canAdd);
@@ -165,23 +310,148 @@
     });
     step2.classList.toggle("opacity-50", !ok);
     lockedMsg.hidden = ok;
+    renderChecklist();
+    renderStepper();
+    renderBar();
   }
 
   // Status line (checking / errors). It never touches the photo cards already added.
-  function showMessage(text, isError) {
-    statusEl.textContent = text;
-    statusEl.className = "mb-3 " + (isError ? "text-red-700" : "text-slate-600");
+  // Working: spinner + what is happening now. Error: red box with ❌ and the words (never colour alone).
+  function showMessage(text, isError, note) {
+    statusEl.replaceChildren(isError ? errorBox(text) : loadingLine(text, note));
     statusEl.hidden = false;
   }
-  function clearMessage() { statusEl.hidden = true; statusEl.textContent = ""; }
+  function clearMessage() { statusEl.hidden = true; statusEl.replaceChildren(); }
 
   // "2 of 5 photos added", and the placeholder only when there is no photo yet.
   function updateCount() {
-    photoCount.hidden = !current.length;
-    photoCount.textContent = current.length >= MAX_FILES ? T.max_reached
+    const text = current.length >= MAX_FILES ? T.max_reached
       : T.photos_added.replace("{n}", current.length).replace("{max}", MAX_FILES);
-    placeholder.hidden = current.length > 0;
+    const short = T.photos_added_short.replace("{n}", current.length).replace("{max}", MAX_FILES);
+    document.querySelectorAll(".photo-count").forEach((el) => {
+      el.hidden = !current.length;
+      el.textContent = el.classList.contains("photo-count-short") && current.length < MAX_FILES ? short : text;
+    });
+    detailsPlaceholder.hidden = current.length > 0;
   }
+
+  // ---------- Where is the user? (stepper, checklist, sticky bar) ----------
+  const usableDocs = () => current.filter((r) => r.doc_type && r.doc_type !== "unknown" && Object.keys(r.fields).length);
+  const docName = (d) => T.doc_types[d] || d;
+  function missingDocs() {
+    const have = new Set(current.map((r) => r.doc_type));
+    return (REQUIRED[scheme.value] || []).filter((d) => !have.has(d));
+  }
+
+  function currentStep() {
+    if (!(agree.checked && adult.checked)) return 1;
+    const docs = usableDocs();
+    if (!docs.length) return 2;
+    if (docs.some((r) => !r.confirmed)) return 3;
+    return reportShown ? 4 : 3;
+  }
+
+  function renderStepper() {
+    const step = currentStep();
+    document.querySelectorAll("#stepper li, .stepper-v li").forEach((li) => {
+      const n = Number(li.dataset.step);
+      const dot = li.querySelector(".step-dot");
+      const label = li.querySelector(".step-label");
+      const done = n < step;
+      dot.textContent = done ? "✓" : n;
+      dot.className = "step-dot flex h-9 w-9 items-center justify-center rounded-full border-2 font-bold " +
+        (n === step ? "border-emerald-700 bg-white text-emerald-800 ring-4 ring-emerald-100"
+          : done ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 bg-white text-slate-600");
+      label.classList.toggle("font-semibold", n === step);
+      label.classList.toggle("text-slate-900", n === step);
+      label.classList.toggle("text-slate-600", n !== step);
+      li.querySelector(".step-done").textContent = done ? " (" + T.step_done + ")" : "";
+      if (n === step) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+  }
+
+  function renderChecklist() {
+    const required = REQUIRED[scheme.value] || [];
+    const have = new Set(current.map((r) => r.doc_type));
+    document.querySelectorAll(".doc-checklist li").forEach((li) => {
+      const d = li.dataset.doc;
+      const added = have.has(d);
+      const needed = required.includes(d);
+      li.querySelector(".doc-icon").textContent = added ? "✅" : needed ? "⬜" : "➖";
+      li.querySelector(".doc-state").textContent = added ? T.doc_added : needed ? T.doc_missing : T.doc_optional;
+      li.classList.toggle("text-slate-500", !added && !needed);
+    });
+    const missing = missingDocs();
+    const needText = missing.length ? T.still_needed.replace("{docs}", missing.map(docName).join(", ")) : "✅ " + T.all_added;
+    document.querySelectorAll(".still-needed").forEach((el) => { el.textContent = needText; });
+  }
+
+  // The sticky bar (phones + tablets) and the side-panel button (desktop): one clear next action.
+  // Once the report is shown the action is Print; the "Report" shortcut appears only while the report is
+  // scrolled out of view, so the bar never offers to show a report that is already on screen.
+  const nextBtn = document.getElementById("next-btn");
+  const nextReportBtn = document.getElementById("next-report-btn");
+  const sideNextBtn = document.getElementById("side-next-btn");
+  const nextBar = document.getElementById("next-bar");
+  let nextAction = null;
+  let reportInView = false;
+  function renderBar() {
+    const ok = agree.checked && adult.checked;
+    const missing = missingDocs();
+    const unconfirmed = usableDocs().find((r) => !r.confirmed);
+    let label;
+    if (!ok) [label, nextAction] = [T.bar_agree, "agree"];
+    else if (uploading) [label, nextAction] = [T.bar_reading, null];
+    else if (unconfirmed) [label, nextAction] = [T.bar_check.replace("{doc}", docName(unconfirmed.doc_type)), "check"];
+    else if (reportShown) [label, nextAction] = [T.print_btn, "print"];
+    else if (current.length >= MAX_FILES) [label, nextAction] = [T.bar_remove, "cards"];
+    else if (missing.length) [label, nextAction] = [T.bar_add.replace("{doc}", docName(missing[0])), "add"];
+    else [label, nextAction] = [T.bar_add_more, "add"];
+    for (const btn of [nextBtn, sideNextBtn]) {
+      btn.textContent = label;
+      btn.disabled = !nextAction;
+      btn.classList.toggle("opacity-60", !nextAction);
+    }
+    sideNextBtn.hidden = reportShown;  // on desktop the Print button sits in the report panel
+    document.getElementById("side-docs").hidden = reportShown;  // keeps the sticky panel short; all ✅ by now
+    nextReportBtn.hidden = !(reportShown && !reportInView);
+  }
+
+  function scrollToEl(el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function doNext() {
+    if (nextAction === "agree") { scrollToEl(agree.closest("section")); (agree.checked ? adult : agree).focus({ preventScroll: true }); }
+    else if (nextAction === "add") filesInput.click();
+    else if (nextAction === "check") {
+      const card = usableDocs().find((r) => !r.confirmed).card;
+      scrollToEl(card);
+      const first = card.querySelector("input, select");
+      if (first) first.focus({ preventScroll: true });
+    }
+    else if (nextAction === "cards") scrollToEl(document.getElementById("step3"));
+    else if (nextAction === "print") window.print();
+  }
+  nextBtn.addEventListener("click", doNext);
+  sideNextBtn.addEventListener("click", doNext);
+  nextReportBtn.addEventListener("click", () => scrollToEl(document.getElementById("step4")));
+  // Is the report on screen? (decides whether the "Report" shortcut is useful)
+  new IntersectionObserver((entries) => {
+    reportInView = entries[0].isIntersecting;
+    renderBar();
+  }, { threshold: 0.1 }).observe(document.getElementById("step4"));
+  // 8. Page bottom padding = the bar's height, so the bar never covers content (Tamil text can take 2 lines).
+  new ResizeObserver(() => {
+    document.body.style.setProperty("--bar-h", (nextBar.offsetHeight + 16) + "px");
+  }).observe(nextBar);
+
+  // ---------- Photo cards ----------
+  const dialog = document.getElementById("photo-dialog");
+  function openPhoto(src, title) {
+    document.getElementById("photo-big").src = src;
+    document.getElementById("photo-dialog-title").textContent = title;
+    dialog.showModal();
+  }
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });  // tap outside closes
+  dialog.addEventListener("close", () => { document.getElementById("photo-big").removeAttribute("src"); });
 
   // One input per field. Values are set with .value (never innerHTML), so OCR text can't inject HTML.
   function fieldInput(name, field, docType) {
@@ -210,39 +480,30 @@
     }
     el.name = name;
     el.value = field.value ?? "";
-    el.className = "mt-1 w-full rounded-lg border px-3 py-2 text-base text-slate-900 " +
-      (field.value === null || field.confidence < LOW_CONFIDENCE ? "border-amber-400 bg-amber-50" : "border-slate-300");
+    el.className = "mt-1 min-h-12 w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 " +
+      (field.value === null || field.confidence < LOW_CONFIDENCE ? "border-amber-500 bg-amber-50" : "border-slate-300");
     return el;
   }
 
   // Human-in-the-loop: show what we read and let the user fix OCR mistakes.
   // The corrected values stay in this page only; nothing is sent or saved.
-  function detailsForm(r) {
+  function detailsForm(r, onConfirm) {
     const box = document.createElement("div");
-    box.className = "mt-3 rounded-xl border border-slate-200 p-4 bg-slate-50";
-    const title = document.createElement("h3");
-    title.className = "font-semibold text-slate-800";
-    title.textContent = T.check_details + " · " + (T.doc_types[r.doc_type] || r.doc_type);
-    box.appendChild(title);
+    box.className = "border-t border-slate-200 p-3 lg:border-t-0 lg:border-l lg:p-4";
     if (r.doc_type === "unknown" || !Object.keys(r.fields).length) {
-      const p = document.createElement("p");
-      p.className = "mt-2 text-amber-800";
-      p.textContent = T.unknown_doc;
-      box.appendChild(p);
+      box.append(para(T.unknown_doc, "text-amber-800"));
       return box;
     }
-    const hint = document.createElement("p");
-    hint.className = "text-sm text-slate-600 mb-3";
-    hint.textContent = T.check_hint;
+    const hint = para(T.check_hint, "text-base text-slate-600 mb-3 max-w-prose");
     const form = document.createElement("form");
-    form.className = "space-y-3";
+    form.className = "space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-3 lg:space-y-0";
     Object.entries(r.fields).forEach(([name, field]) => {
       const label = document.createElement("label");
-      label.className = "block text-sm font-medium text-slate-700";
+      label.className = "block text-base font-medium text-slate-800";
       label.textContent = T.labels[name] || name;
       if (field.value === null || field.confidence < LOW_CONFIDENCE) {
         const flag = document.createElement("span");
-        flag.className = "ml-2 text-xs font-semibold text-amber-700";
+        flag.className = "ml-2 text-sm font-semibold text-amber-800";
         flag.textContent = "⚠️ " + T.low_conf;
         label.appendChild(flag);
       }
@@ -251,41 +512,121 @@
     });
     const button = document.createElement("button");
     button.type = "submit";
-    button.className = "w-full rounded-xl bg-emerald-600 text-white font-medium py-3 px-4";
+    button.className = "w-full rounded-xl bg-emerald-700 text-white font-medium min-h-12 py-3 px-4 lg:col-span-2";
     button.textContent = T.confirm;
-    const done = document.createElement("p");
-    done.className = "text-emerald-700 font-medium";
-    done.hidden = true;
-    done.textContent = T.confirmed;
-    form.append(button, done);
+    form.append(button);
     form.addEventListener("submit", (e) => {
       e.preventDefault();  // no page reload; the details stay in the browser until /api/report (not stored)
       r.confirmed = Object.fromEntries(new FormData(form));
-      done.hidden = false;
-      maybeCheck();
+      onConfirm();
     });
     box.append(hint, form);
     return box;
+  }
+
+  // A compact card: [thumbnail] type + masking status [Remove], then the details form.
+  // After "These details are correct" it folds to one line: "✅ Aadhaar card · details confirmed · Edit".
+  function buildCard(r) {
+    const card = document.createElement("article");
+    card.className = "scroll-mt-4 rounded-xl border border-slate-200 bg-white" +
+      (r.retake ? "" : " lg:grid lg:grid-cols-[11rem_1fr]");
+    const title = r.needs_review ? "⚠️" : docName(r.doc_type || "unknown");
+
+    const head = document.createElement("div");
+    head.className = "flex items-start gap-3 p-3 lg:flex-col";
+    if (r.needs_review) {
+      // Fail closed: the server did not send this image back. Ask for a clearer photo.
+      const icon = para("⚠️", "flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-2xl");
+      icon.setAttribute("aria-hidden", "true");
+      head.append(icon);
+    } else {
+      const thumb = document.createElement("button");
+      thumb.type = "button";
+      thumb.className = "h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-slate-100 lg:h-44 lg:w-full";
+      thumb.setAttribute("aria-label", T.enlarge + ": " + title);
+      const img = document.createElement("img");
+      img.src = "data:" + r.mime + ";base64," + r.image;
+      img.alt = "";
+      img.className = "h-full w-full object-cover object-top";
+      thumb.append(img);
+      thumb.addEventListener("click", () => openPhoto(img.src, title));
+      head.append(thumb);
+    }
+    const info = document.createElement("div");
+    info.className = "min-w-0 flex-1";
+    if (r.needs_review) {
+      info.append(para(T.review, "font-medium text-amber-800"));
+    } else {
+      const lines = [r.count ? T.masked.replace("{n}", r.count) : T.none];
+      if (r.qr_codes) lines.push(T.qr);
+      info.append(para(title, "font-semibold text-slate-900"),
+                  para(lines.join(" · "), "mt-0.5 text-sm " + (r.count ? "text-emerald-800" : "text-slate-600")));
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "-ml-1 mt-1 min-h-12 rounded-lg px-2 py-2 text-base font-medium text-red-700 underline";
+    remove.textContent = T.remove_photo;
+    remove.addEventListener("click", () => {
+      current = current.filter((x) => x !== r);
+      card.remove();
+      afterListChange();
+    });
+    info.append(remove);
+    head.append(info);
+    card.append(head);
+    if (r.retake) return card;  // retake: the graph stopped, there is no form
+
+    // The folded line, shown after the details are confirmed.
+    const line = document.createElement("div");
+    line.className = "flex items-center gap-2 p-3 lg:col-span-2";
+    line.hidden = true;
+    const lineText = para("", "min-w-0 flex-1 text-slate-900");
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+    lineText.append("✅ ", strong, " · " + T.details_confirmed);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "min-h-12 shrink-0 rounded-lg px-3 py-2 font-medium text-emerald-800 underline";
+    edit.textContent = T.edit;
+    edit.setAttribute("aria-label", T.edit + ": " + title);
+    line.append(lineText, edit);
+
+    const body = detailsForm(r, () => {
+      head.hidden = body.hidden = true;
+      line.hidden = false;
+      srLive.textContent = T.confirmed;
+      edit.focus({ preventScroll: true });
+      afterListChange();
+    });
+    edit.addEventListener("click", () => {
+      r.confirmed = null;  // must be confirmed again before the report uses it
+      head.hidden = body.hidden = false;
+      line.hidden = true;
+      const first = body.querySelector("input, select");
+      if (first) first.focus();
+      afterListChange();
+    });
+    card.append(body, line);
+    return card;
   }
 
   // ---------- Phase 5: the final report ----------
   // One call: /api/report runs Run B of the agent graph (compare -> validity -> eligibility -> explain -> report).
   // The server answers with codes, static EN + TA texts and official links only. The user's own values
   // (names, dates) are added here in the browser from the confirmed forms, never sent back by the server.
-  const reportBox = document.getElementById("report-box");
   const report = document.getElementById("report");
   const scheme = document.getElementById("scheme");
   const saveBox = document.getElementById("save-box");
   const calendarBtn = document.getElementById("calendar-btn");
   const OTHER_LANG = LANG === "ta" ? "en" : "ta";
-  const ICONS = { fail: "❌", warn: "⚠️", confirm: "❔" };
+  const CHIP_STYLE = { fail: "border-red-300 text-red-800", warn: "border-amber-400 text-amber-900",
+                      confirm: "border-slate-300 text-slate-800" };
   const STEP_STYLE = { fail: "border-red-300 bg-red-50", warn: "border-amber-300 bg-amber-50",
                        confirm: "border-slate-300 bg-slate-50" };
   const STATUS_STYLE = { ready: "border-emerald-300 bg-emerald-50", to_confirm: "border-slate-300 bg-slate-50",
                          check_needed: "border-amber-300 bg-amber-50", fix_needed: "border-red-300 bg-red-50",
                          not_eligible: "border-red-400 bg-red-100" };
   const ITEM_FIELD = { name: "name", dob: "dob", gender: "gender", cert: "issue_date", issue: "issue_date" };
-  let current = [];  // every photo added so far (results of /api/extract), kept until the user removes it
   let lastReport = null;  // kept in this page only, for the calendar button
 
   function para(text, cls) {
@@ -295,26 +636,83 @@
     return p;
   }
 
-  // "Official source: https://..." (the URL is written out, so it also shows on a printed page)
+  // Official links show only the site name ("bcw.tn.gov.in ↗"). The full addresses are listed once under
+  // "Official sources" at the end of the report, so they are still on a printed page.
+  let reportSources = [];
   function sourceLine(url) {
+    if (!reportSources.includes(url)) reportSources.push(url);
+    let host = url;
+    try { host = new URL(url).hostname; } catch (e) { /* keep the full text */ }
     const a = document.createElement("a");
     a.href = url;
-    a.textContent = url;
+    a.textContent = host + " ↗";
     a.target = "_blank";
     a.rel = "noopener";
-    a.className = "text-emerald-700 underline break-all";
-    const p = para(T.official_source + ": ", "mt-1 text-xs text-slate-500");
+    a.setAttribute("aria-label", T.official_source + ": " + host + " (" + T.new_tab + ")");
+    a.className = "inline-flex min-h-12 items-center font-medium text-emerald-800 underline";
+    const p = para(T.official_source + ":", "flex flex-wrap items-center gap-x-1 text-sm text-slate-700");
     p.append(a);
     return p;
   }
 
+  function loadingLine(text, note) {
+    const box = document.createElement("div");
+    box.className = "flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4";
+    const spin = document.createElement("span");
+    spin.className = "spinner mt-1 h-5 w-5 shrink-0 rounded-full border-4 border-emerald-200 border-t-emerald-700";
+    spin.setAttribute("aria-hidden", "true");
+    const words = document.createElement("div");
+    words.append(para(text, "font-medium text-emerald-900"));
+    if (note) words.append(para(note, "mt-1 text-sm text-slate-700"));
+    box.append(spin, words);
+    return box;
+  }
+  function errorBox(text) {
+    const box = document.createElement("div");
+    box.setAttribute("role", "alert");
+    box.className = "rounded-xl border-2 border-red-300 bg-red-50 p-4";
+    box.append(para("❌ " + T.error_title, "font-semibold text-red-800"), para(text, "mt-1 text-slate-800"));
+    return box;
+  }
+
+  // The finished report in pieces, so it can be laid out per screen size without building it twice.
+  const reportSide = document.getElementById("report-side");
+  const step4 = document.getElementById("step4");
+  const wide = window.matchMedia("(min-width: 1024px)");  // Tailwind lg:
+  let parts = null;
+  let printing = false;
+  function placeReport() {
+    if (!parts) { reportSide.replaceChildren(); reportSide.hidden = true; step4.append(saveBox); return; }
+    if (wide.matches && !printing) {
+      reportSide.replaceChildren(...[parts.card, saveBox, parts.sources].filter(Boolean));
+      report.replaceChildren(...[parts.printHead, ...parts.main].filter(Boolean));
+      reportSide.hidden = false;
+    } else {  // phones, tablets and paper: one column in reading order
+      report.replaceChildren(...[parts.printHead, parts.card, ...parts.main, parts.sources].filter(Boolean));
+      step4.append(saveBox);
+      reportSide.hidden = true;
+    }
+  }
+  wide.addEventListener("change", placeReport);
+  window.addEventListener("beforeprint", () => { printing = true; placeReport(); });
+  window.addEventListener("afterprint", () => { printing = false; placeReport(); });
+
+  function setReport(...nodes) {
+    reportShown = false;
+    parts = null;
+    placeReport();
+    report.replaceChildren(...nodes);
+    placeholder.hidden = nodes.length > 0;
+  }
+
   function maybeCheck() {
-    const docs = current.filter((r) => r.doc_type && r.doc_type !== "unknown" && Object.keys(r.fields).length);
-    if (!docs.length) { reportBox.hidden = true; saveBox.hidden = true; report.replaceChildren(); return; }
-    reportBox.hidden = false;
+    const docs = usableDocs();
+    questionsBox.hidden = !docs.length;
     saveBox.hidden = true;
-    if (docs.some((r) => !r.confirmed)) return report.replaceChildren(para(T.confirm_all, "text-slate-600"));
-    runReport(docs);
+    if (!docs.length) setReport();
+    else if (docs.some((r) => !r.confirmed)) setReport(para("✏️ " + T.confirm_all, "rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-700"));
+    else runReport(docs);
+    update();
   }
 
   // Follow-up questions: shown only when they matter. A hidden question is cleared so it is never sent.
@@ -333,8 +731,10 @@
     }
   }
 
+  let reportRun = 0;  // only the newest answer is shown, if the user changes things quickly
   async function runReport(docs) {
-    report.replaceChildren(para(T.checking, "text-slate-600"));
+    const run = ++reportRun;
+    setReport(loadingLine(T.checking_report));
     // Gender, community and income are read on the server from these confirmed documents.
     const body = {
       consent: agree.checked, adult: adult.checked, scheme: scheme.value,
@@ -353,87 +753,156 @@
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) return report.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
+      if (run !== reportRun) return;
+      if (!res.ok) return setReport(errorBox(T[(data.detail || {}).code] || T.generic));
       showFinalReport(data, docs);
     } catch (e) {
-      report.replaceChildren(para(T.generic, "text-red-700"));
+      if (run === reportRun) setReport(errorBox(T.generic));
+    } finally {
+      update();
     }
   }
 
   function showFinalReport(data, docs) {
     lastReport = data;
-    report.replaceChildren();
+    reportSources = [];
+    setReport();
+    placeholder.hidden = true;
+    const today = new Date().toLocaleDateString(LANG === "ta" ? "ta-IN" : "en-IN",
+                                                { day: "numeric", month: "long", year: "numeric" });
 
-    // 1. Summary: status + score
-    const summary = document.createElement("div");
-    summary.className = "rounded-xl border-2 p-4 mb-4 " + STATUS_STYLE[data.status];
-    summary.append(
-      para(data.scheme_name[LANG], "text-xs font-semibold uppercase tracking-wide text-slate-500"),
-      para(T.report_status[data.status], "mt-1 text-lg font-bold text-slate-900"),
-      para(T.score.replace("{n}", data.score), "mt-1 text-base font-semibold text-slate-800"),
-      para(T.score_note, "mt-1 text-xs text-slate-500"));
-    report.append(summary);
+    // 0. Printed page only: title, date and the "student project" note.
+    const printHead = document.createElement("div");
+    printHead.className = "print-only mb-4 border-b border-slate-300 pb-3";
+    printHead.append(para("திட்டம் Ready · " + T.report_title, "text-xl font-bold text-slate-900"),
+                     para(T.printed_on.replace("{date}", today) + " · " + T.footer_note, "text-sm text-slate-700"));
+
+    // 1. Big status card: scheme, status in words, what it means, score
+    const card = document.createElement("div");
+    card.className = "avoid-break mb-5 rounded-2xl border-2 p-5 " + STATUS_STYLE[data.status];
+    const scoreRow = document.createElement("p");
+    scoreRow.className = "mt-3 flex flex-wrap items-baseline gap-x-2";
+    const big = document.createElement("span");
+    big.className = "text-5xl font-bold leading-none text-slate-900";
+    big.textContent = data.score;
+    const of = document.createElement("span");
+    of.className = "text-base font-medium text-slate-800";
+    of.textContent = "/100 · " + T.score_heading;
+    scoreRow.append(big, of);
+    const how = document.createElement("details");
+    how.className = "no-print mt-2";
+    const summary = document.createElement("summary");
+    summary.className = "flex min-h-12 cursor-pointer items-center text-sm font-medium text-slate-800 underline";
+    summary.textContent = "ℹ️ " + T.score_how;
+    how.append(summary, para(T.score_note, "text-sm text-slate-800"));
+    card.append(
+      para(data.scheme_name[LANG], "text-sm font-semibold uppercase tracking-wide text-slate-700"),
+      para(T.report_status[data.status], "mt-1 text-xl font-bold leading-snug text-slate-900"),
+      para(T.status_meaning[data.status], "mt-1 text-slate-800"),
+      scoreRow, how);
+    const main = [];
 
     // 2. "Not eligible for this scheme" banner, with the reason and the official rule
     if (data.not_eligible.length) {
       const banner = document.createElement("div");
       banner.setAttribute("role", "alert");
-      banner.className = "rounded-xl border-2 border-red-500 bg-red-50 p-4 mb-4";
-      banner.append(para("⛔ " + T.not_eligible_banner, "text-base font-bold text-red-800"));
+      banner.className = "avoid-break mb-5 rounded-xl border-2 border-red-500 bg-red-50 p-4";
+      banner.append(para("⛔ " + T.not_eligible_banner, "text-lg font-bold text-red-800"));
       data.not_eligible.forEach((r) => {
-        banner.append(para(T.not_eligible_reason + ": " + r.title[LANG], "mt-2 font-medium text-slate-800"));
-        if (r.source_quote) banner.append(para("“" + r.source_quote + "”", "mt-1 text-xs italic text-slate-700"));
+        banner.append(para(T.not_eligible_reason + ": " + r.title[LANG], "mt-2 font-medium text-slate-900"));
+        if (r.source_quote) banner.append(para("“" + r.source_quote + "”", "mt-1 text-sm italic text-slate-800"));
         banner.append(sourceLine(r.source_url));
       });
-      report.append(banner);
+      main.push(banner);
     }
 
-    // 3. Fix plan, ordered by priority: ❌ first, then ⚠️, then "To confirm" (the server sends them in this order)
-    report.append(para(T.fix_plan_title, "mt-2 mb-2 text-base font-semibold text-slate-800"));
-    if (!data.steps.length) report.append(para(T.no_steps, "text-emerald-700 font-medium"));
+    // 3. Fix plan: numbered cards, most important first (the server sends ❌, then ⚠️, then "To confirm").
+    //    Each card says its status with an icon AND a word, never by colour alone.
+    main.push(para(T.fix_plan_title, "mb-3 text-lg font-bold text-slate-900"));
+    if (!data.steps.length) main.push(para("🎉 " + T.no_steps, "rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 font-medium text-emerald-900"));
     const list = document.createElement("ol");
     list.className = "space-y-3";
-    let lastPriority = null;
-    data.steps.forEach((s) => {
-      if (s.priority !== lastPriority) {
-        lastPriority = s.priority;
-        const head = document.createElement("li");
-        head.append(para(T.priority_labels[s.priority], "mt-2 text-sm font-semibold text-slate-700"));
-        list.append(head);
-      }
+    data.steps.forEach((s, k) => {
       const li = document.createElement("li");
-      li.className = "rounded-lg border p-3 " + STEP_STYLE[s.priority];
-      li.append(para(ICONS[s.priority] + " " + s.title[LANG], "font-medium text-slate-800"));
+      li.className = "avoid-break rounded-xl border-2 p-4 " + STEP_STYLE[s.priority];
+      const num = document.createElement("span");
+      num.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-white";
+      num.setAttribute("aria-hidden", "true");  // the <ol> already numbers the cards for screen readers
+      num.textContent = k + 1;
+      const top = document.createElement("div");  // [1] [❌ Fix] on one row, the text below at full width
+      top.className = "flex items-center gap-2";
+      const body = document.createElement("div");
+      body.className = "min-w-0";
+      const chip = document.createElement("span");
+      chip.className = "inline-block rounded-full border bg-white px-2 text-sm font-semibold " + CHIP_STYLE[s.priority];
+      chip.textContent = T.status_chip[s.priority];
+      top.append(num, chip);
+      body.append(para(s.title[LANG], "mt-2 font-semibold leading-snug text-slate-900"));
       // The user's own values for this step (from the form in this page, never from the server).
       const field = ITEM_FIELD[s.code.split("_")[0]];
       if (s.kind === "document" && field) {
         s.idx.forEach((i) => {
           const value = (docs[i].confirmed || {})[field];
           const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
-          li.append(para(label + ": " + (value || "—"), "text-slate-700"));
+          body.append(para(label + ": " + (value || "—"), "text-slate-800"));
         });
       }
-      li.append(para("👉 " + s.fix[LANG], "mt-1 text-slate-700"),
-                para(s.fix[OTHER_LANG], "mt-1 text-xs text-slate-500"));
-      if (s.source_url) li.append(sourceLine(s.source_url));
+      body.append(para("👉 " + s.fix[LANG], "mt-2 max-w-prose text-slate-900"),
+                  para(s.fix[OTHER_LANG], "mt-1 text-sm text-slate-700"));
+      if (s.source_url) body.append(sourceLine(s.source_url));
+      li.append(top, body);
       list.append(li);
     });
-    report.append(list);
+    main.push(list);
 
     // 4. What is already fine
     if (data.ok.length) {
-      report.append(para(T.whats_ok, "mt-4 mb-1 text-sm font-semibold text-slate-700"),
-                    ...data.ok.map((o) => para("✅ " + o.title[LANG], "text-xs text-slate-600")));
+      const ok = document.createElement("div");
+      ok.className = "avoid-break mt-6";
+      const ul = document.createElement("ul");
+      ul.className = "space-y-1";
+      data.ok.forEach((o) => {
+        const li = document.createElement("li");
+        li.className = "text-slate-800";
+        li.textContent = "✅ " + o.title[LANG];
+        ul.append(li);
+      });
+      ok.append(para(T.whats_ok, "mb-1 text-lg font-bold text-slate-900"), ul);
+      main.push(ok);
     }
 
     // 5. Explanation (Gemini, from anonymous codes + official text; static text if Gemini is off or fails)
     const ex = data.explanation;
     if (ex) {
-      report.append(para(LANG === "ta" ? ex.ta : ex.en, "mt-4 whitespace-pre-line text-slate-700"));
-      if (ex.source === "gemini") report.append(para(T.explained_by_ai, "text-xs text-slate-500"));
+      main.push(para(T.explanation_title, "mt-6 mb-1 text-lg font-bold text-slate-900"),
+                    para(LANG === "ta" ? ex.ta : ex.en, "max-w-prose whitespace-pre-line text-slate-800"));
+      if (ex.source === "gemini") main.push(para(T.explained_by_ai, "text-sm text-slate-700"));
     }
-    if (data.source_url) report.append(sourceLine(data.source_url));
+    if (data.source_url) main.push(sourceLine(data.source_url));
 
+    let src = null;
+    // 6. Every official source, written out in full (for the printed page)
+    if (reportSources.length) {
+      src = document.createElement("div");
+      src.className = "avoid-break mt-5 border-t border-slate-200 pt-3";
+      const ul = document.createElement("ul");
+      ul.className = "list-disc pl-5 text-sm text-slate-700 print:space-y-0";
+      reportSources.forEach((u) => {
+        const li = document.createElement("li");
+        const link = sourceLine(u).querySelector("a");  // "bcw.tn.gov.in ↗", opens in a new tab
+        link.classList.add("print:hidden");
+        const full = document.createElement("span");
+        full.className = "hidden break-all print:inline";
+        full.textContent = u;
+        li.append(link, full);
+        ul.append(li);
+      });
+      src.append(para(T.sources_title, "text-base font-semibold text-slate-900"), ul);
+    }
+
+    parts = { printHead, card, main, sources: src };
+    placeReport();
+    reportShown = true;
     saveBox.hidden = false;
     calendarBtn.hidden = !data.deadline;  // only an official deadline from the rule file; never a guess
   }
@@ -486,38 +955,9 @@
     let first = null;
     results.forEach((r) => {
       current.push(r);
-      const card = document.createElement("figure");
-      card.className = "mb-6";
-      const cap = document.createElement("figcaption");
-      if (r.needs_review) {
-        // Fail closed: the server did not send this image back. Ask for a clearer photo.
-        cap.textContent = T.review;
-        cap.className = "rounded-lg bg-amber-50 border border-amber-300 text-amber-800 p-3 font-medium";
-        card.append(cap);
-      } else {
-        const img = document.createElement("img");
-        img.src = "data:" + r.mime + ";base64," + r.image;
-        img.alt = "";
-        img.className = "w-full rounded-lg border border-slate-200";
-        const lines = [r.count ? T.masked.replace("{n}", r.count) : T.none];
-        if (r.qr_codes) lines.push(T.qr);
-        cap.textContent = lines.join(" · ");
-        cap.className = "mt-2 font-medium " + (r.count ? "text-emerald-700" : "text-slate-600");
-        card.append(img, cap);
-      }
-      if (!r.retake) card.append(detailsForm(r));  // retake: the graph stopped, there is no form
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "mt-2 text-sm text-red-700 underline";
-      remove.textContent = T.remove_photo;
-      remove.addEventListener("click", () => {
-        current = current.filter((x) => x !== r);
-        card.remove();
-        afterListChange();
-      });
-      card.append(remove);
-      cardsEl.appendChild(card);
-      first = first || card;
+      r.card = buildCard(r);
+      cardsEl.appendChild(r.card);
+      first = first || r.card;
     });
     afterListChange();
     if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -525,7 +965,6 @@
 
   function afterListChange() {
     updateCount();
-    update();
     maybeCheck();
   }
 
@@ -533,29 +972,53 @@
     if (!fileList.length) return;
     if (fileList.length > MAX_FILES) return showMessage(T.too_many, true);
     if (current.length + fileList.length > MAX_FILES) return showMessage(T.max_reached, true);
-    const form = new FormData();
-    form.append("consent", agree.checked ? "yes" : "no");
-    form.append("adult", adult.checked ? "yes" : "no");
-    Array.from(fileList).forEach((f) => form.append("files", f));
-    showMessage(T.checking, false);
-    inputs.forEach((el) => (el.disabled = true));
+    const files = Array.from(fileList);
+    uploading = true;
+    update();
     try {
-      const res = await fetch("/api/extract", { method: "POST", body: form });
-      const body = await res.json();
-      if (res.ok) { clearMessage(); return addResults(body.results); }
-      const d = body.detail || {};
-      const msg = T[d.code] || T.generic;
-      showMessage(msg.replace("{i}", d.index ?? ""), true);
+      for (const [k, f] of files.entries()) {
+        showMessage(T.reading_photo.replace("{i}", k + 1).replace("{n}", files.length), false, T.reading_wait);
+        const form = new FormData();
+        form.append("consent", agree.checked ? "yes" : "no");
+        form.append("adult", adult.checked ? "yes" : "no");
+        form.append("files", f);
+        const res = await fetch("/api/extract", { method: "POST", body: form });
+        const body = await res.json();
+        if (!res.ok) {
+          const d = body.detail || {};
+          return showMessage((T[d.code] || T.generic).replace("{i}", k + 1), true);
+        }
+        addResults(body.results);  // earlier photos stay, even if a later one fails
+      }
+      clearMessage();
     } catch (e) {
       showMessage(T.generic, true);
     } finally {
+      uploading = false;
       inputs.forEach((el) => (el.value = ""));  // forget the selected files
       update();
     }
   }
 
-  agree.addEventListener("change", update);
-  adult.addEventListener("change", update);
+  // Step 1 folds when the second box gets ticked. Unticking (after "View details") locks Step 2 as before.
+  const consentFull = document.getElementById("consent-full");
+  const consentFolded = document.getElementById("consent-folded");
+  const consentOpen = document.getElementById("consent-open");
+  function foldConsent(fold) {
+    consentFull.hidden = fold;
+    consentFolded.hidden = !fold;
+    consentOpen.setAttribute("aria-expanded", String(!fold));
+  }
+  function onConsentChange() {
+    if (agree.checked && adult.checked) foldConsent(true);
+    update();
+  }
+  consentOpen.addEventListener("click", () => {
+    foldConsent(false);  // ticking both boxes again (after a change) folds it back
+    agree.focus();
+  });
+  agree.addEventListener("change", onConsentChange);
+  adult.addEventListener("change", onConsentChange);
   inputs.forEach((el) => el.addEventListener("change", () => upload(el.files)));
   update();
 </script>
