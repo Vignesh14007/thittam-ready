@@ -9,16 +9,19 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
 from app.config import get_settings
+from app.eligibility.engine import check_eligibility, default_schemes
+from app.eligibility.messages import condition_text
 from app.extract.cloud_ocr import improve_with_cloud
 from app.extract.pipeline import read_document
 from app.matching.report import run_checks
 from app.matching.validity import default_rules
 from app.privacy.aadhaar_mask import MaskResult, mask_image
+from app.rag.explain import explain
 from app.web.texts import get_texts
 
 router = APIRouter()
@@ -214,3 +217,57 @@ async def api_check(request: Request) -> dict:
     # Log only counts and the scheme id, never names, dates or other values.
     logger.info("check: scheme=%s, %d pass, %d warn, %d fail", report["scheme"], *report["counts"].values())
     return report
+
+
+# ---------- Phase 4: eligibility (rule engine + RAG explanation) ----------
+
+class EligibilityAnswers(BaseModel):
+    """Only these fields are accepted (extra="forbid"): no names, no dates, no free text."""
+    model_config = ConfigDict(extra="forbid")
+    course_level: Literal["class_11_12", "diploma", "ug", "pg"] | None = None  # asked on the page
+    govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None  # asked on the page
+    college_type: Literal["government", "aided", "self_financing"] | None = None  # asked on the page
+    first_graduate: Literal["yes", "no"] | None = None  # asked on the page
+    gender: Literal["female", "male", "transgender"] | None = None  # from the confirmed Aadhaar form
+    community: Literal["BC", "MBC", "DNC", "SC", "ST", "OC"] | None = None  # from the community certificate
+    annual_income: int | None = Field(default=None, ge=0, le=100_000_000)  # from the income certificate
+
+
+class EligibilityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool
+    adult: bool
+    lang: str = "en"
+    scheme: str
+    answers: EligibilityAnswers
+    explain: bool = True
+
+
+@router.post("/api/eligibility", max_body_size=MAX_CHECK_BYTES)
+async def api_eligibility(request: Request) -> dict:
+    """Check the official rules for one scheme. Nothing is stored; the answer never echoes the user's values.
+
+    The explanation (Gemini) gets only anonymous result codes + official text, never the answers.
+    """
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
+        raise _error(413, "too_big")
+    try:
+        req = EligibilityRequest.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):
+        raise _error(422, "bad_request")
+    if not (req.consent and req.adult):
+        raise _error(400, "consent_required")
+    scheme = default_schemes().get(req.scheme)
+    if scheme is None:
+        raise _error(400, "unknown_scheme")
+
+    result = check_eligibility(scheme, req.answers.model_dump())
+    lang, want_explanation = req.lang, req.explain
+    del req  # drop the personal details: everything below uses codes only
+
+    result["conditions"] = [{**c, **condition_text(c, lang)} for c in result["conditions"]]
+    if want_explanation:
+        result["explanation"] = await explain(scheme, result)
+    logger.info("eligibility: scheme=%s version=%s result=%s", result["scheme"], result["version"], result["result"])
+    return result

@@ -1,17 +1,90 @@
 # TN Post-Matric Scholarship for SC / ST students.
-# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+# Every condition cites an official page (see rules/sources.md). status: needs_confirmation = the
+# official sources are unclear or missing, so the rule engine answers "unknown" (never a guess).
+# SC rules: Adi Dravidar Welfare Dept (tnadw.tn.gov.in). ST rules: Tribal Welfare Dept (tntribalwelfare.tn.gov.in).
 id: sc_st_postmatric
 name_en: "Post-Matric Scholarship (SC / ST)"
 name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (SC / ST)"
-source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+source: https://tnadw.tn.gov.in/scholarships/postmatric
 
-required_documents:  # TODO: confirm from official G.O.
+# Used by the Phase 3 document check. Both official pages list these "Required Documents" (plus a
+# bonafide certificate and bank passbook, which we can't read yet).
+required_documents:
   - aadhaar
   - community
   - income
   - marksheet
 
-# null = not confirmed yet: the expiry check is SKIPPED.
+# null = no official number found: the expiry check is SKIPPED. Both the SC and ST guidelines say the
+# income certificate is taken once, at admission (not a fixed number of months).
 validity_months:
-  income: null     # TODO: confirm from official G.O.
-  community: null  # TODO: confirm from official G.O.
+  income: null
+  community: null
+
+# The rules are the same for school (Class 11–12) and college: "beyond Class 10th".
+versions:
+  - id: school
+    label_en: "School (Class 11–12)"
+    label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
+    course_levels: [class_11_12]
+    conditions: &conditions
+      - code: community
+        field: community
+        when: {community: [ST]}
+        check: one_of
+        value: [ST]
+        source_url: https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+        source_quote: "Scheduled Tribe students only."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: community
+        field: community
+        when: {community: [SC]}
+        check: one_of
+        value: [SC]
+        source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+        source_quote: "Adi Dravidar students only"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: community
+        field: community
+        unless: {community: [SC, ST]}
+        check: one_of
+        value: [SC, ST]
+        source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+        source_quote: "Adi Dravidar students only"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: income
+        field: annual_income
+        when: {community: [ST]}
+        check: max
+        value: 250000
+        source_url: https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+        source_quote: "Parent / Guardian's annual income should not exceed ₹2.50 lakh"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: income
+        field: annual_income
+        when: {community: [SC]}
+        check: max
+        value: 250000
+        source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+        source_quote: "To avail scholarship under this scheme, the annual income of the parent/guardian should not exceed Rs.2.50 lakh."
+        source_type: typed
+        also_in:
+          source_url: https://tnadw.tn.gov.in/downloads/postmatric-guidelines-2021.pdf
+          source_quote: "Scholarships will be paid to the students whose parents’/guardians' income from all sources does not exceed Rs. 2,50,000/-"
+          source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+
+  - id: college
+    label_en: "College (Diploma / UG / PG)"
+    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    course_levels: [diploma, ug, pg]
+    conditions: *conditions

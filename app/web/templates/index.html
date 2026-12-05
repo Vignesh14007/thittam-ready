@@ -50,6 +50,37 @@
       </select>
     </label>
     <div id="report" class="text-sm" aria-live="polite"></div>
+    <!-- Phase 4: eligibility. Two questions that are not in the documents; gender, community and
+         income come from the confirmed forms above. -->
+    <div class="mt-6 border-t border-slate-200 pt-4">
+      <h3 class="font-semibold text-slate-800">{{ t.elig_title }}</h3>
+      <p class="text-xs text-slate-500 mb-3">{{ t.elig_note }}</p>
+      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.course_label }}
+        <select id="course-level" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.course_levels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.school_label }}
+        <select id="govt-school" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.school_options.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.college_type_label }}
+        <select id="college-type" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.college_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.first_grad_label }}
+        <select id="first-grad" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+          <option value="">{{ t.choose }}</option>
+          {% for value, label in t.yes_no.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <div id="elig" class="text-sm" aria-live="polite"></div>
+    </div>
   </div>
 </section>
 
@@ -65,6 +96,8 @@
     "communities": t.communities, "choose": t.choose, "low_conf": t.low_conf,
     "confirm": t.confirm, "confirmed": t.confirmed, "score": t.score_label, "score_note": t.score_note,
     "confirm_all": t.confirm_all, "not_checked": t.not_checked, "bad_request": t.err_bad_request,
+    "elig_results": t.elig_results, "official_rule": t.official_rule, "why_unknown": t.why_unknown,
+    "checked_on": t.checked_on, "explained_by_ai": t.explained_by_ai,
   } | tojson }};
   const LANG = {{ t.html_lang | tojson }};
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
@@ -203,6 +236,7 @@
     reportBox.hidden = false;
     if (docs.some((r) => !r.confirmed)) return report.replaceChildren(para(T.confirm_all, "text-slate-600"));
     runCheck(docs);
+    runEligibility(docs);
   }
 
   async function runCheck(docs) {
@@ -255,7 +289,88 @@
     }
   }
 
+  // ---------- Phase 4: eligibility ----------
+  // Sends only codes (course level, school, gender, community) and the income number. No names or dates.
+  const elig = document.getElementById("elig");
+  const courseLevel = document.getElementById("course-level");
+  const govtSchool = document.getElementById("govt-school");
+  const collegeType = document.getElementById("college-type");
+  const firstGrad = document.getElementById("first-grad");
+  const ELIG_STYLE = { eligible: "border-emerald-200 bg-emerald-50", not_eligible: "border-red-300 bg-red-50",
+                       unknown: "border-amber-300 bg-amber-50" };
+
+  function confirmedValue(docs, docType, field) {
+    const d = docs.find((r) => r.doc_type === docType && r.confirmed && r.confirmed[field]);
+    return d ? String(d.confirmed[field]) : null;
+  }
+
+  async function runEligibility(docs) {
+    const income = parseInt((confirmedValue(docs, "income", "annual_income") || "").replace(/[^0-9]/g, ""), 10);
+    const gender = confirmedValue(docs, "aadhaar", "gender");
+    const community = confirmedValue(docs, "community", "community");
+    const body = {
+      consent: agree.checked, adult: adult.checked, lang: LANG, scheme: scheme.value,
+      answers: {
+        course_level: courseLevel.value || null,
+        govt_school_6_12: govtSchool.value || null,
+        college_type: collegeType.value || null,
+        first_graduate: firstGrad.value || null,
+        gender: gender in T.genders ? gender : null,
+        community: community in T.communities ? community : null,
+        annual_income: Number.isFinite(income) ? income : null,
+      },
+    };
+    elig.replaceChildren(para(T.checking, "text-slate-600"));
+    try {
+      const res = await fetch("/api/eligibility", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) return elig.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
+      showEligibility(data);
+    } catch (e) {
+      elig.replaceChildren(para(T.generic, "text-red-700"));
+    }
+  }
+
+  function showEligibility(data) {
+    elig.replaceChildren(para(T.elig_results[data.result], "text-lg font-semibold text-slate-800 mb-2"));
+    const list = document.createElement("ul");
+    list.className = "space-y-3";
+    data.conditions.forEach((c) => {
+      const li = document.createElement("li");
+      li.className = "rounded-lg border p-3 " + ELIG_STYLE[c.result];
+      li.append(para(c.title + ": " + c.text, "font-medium text-slate-800"));
+      if (c.help) li.append(para("👉 " + c.help, "mt-1 text-slate-700"));
+      if (c.citation) {
+        li.append(para(T.official_rule + ": “" + c.citation.source_quote + "”", "mt-1 text-xs text-slate-700"));
+        if (c.citation.conflict) li.append(para(T.why_unknown + ": " + c.citation.conflict, "mt-1 text-xs text-amber-800"));
+        const a = document.createElement("a");
+        a.href = c.citation.source_url;
+        a.textContent = c.citation.source_url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.className = "text-xs text-emerald-700 underline break-all";
+        const src = para("", "mt-1 text-xs text-slate-500");
+        src.append(a, " · " + T.checked_on + " " + c.citation.verified_on);
+        li.append(src);
+      }
+      list.appendChild(li);
+    });
+    elig.appendChild(list);
+    const ex = data.explanation;
+    if (ex) {
+      const text = para(LANG === "ta" ? ex.ta : ex.en, "mt-3 whitespace-pre-line text-slate-700");
+      elig.append(text);
+      if (ex.source === "gemini") elig.append(para(T.explained_by_ai, "text-xs text-slate-500"));
+    }
+  }
+
   scheme.addEventListener("change", maybeCheck);
+  courseLevel.addEventListener("change", maybeCheck);
+  govtSchool.addEventListener("change", maybeCheck);
+  collegeType.addEventListener("change", maybeCheck);
+  firstGrad.addEventListener("change", maybeCheck);
 
   function showResults(results) {
     current = results;

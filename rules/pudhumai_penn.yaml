@@ -1,13 +1,97 @@
 # Pudhumai Penn scheme (Moovalur Ramamirtham Ammaiyar Higher Education Assurance Scheme).
-# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+# Every condition cites an official page (see rules/sources.md). status: needs_confirmation = the
+# official sources are unclear or disagree, so the rule engine answers "unknown" (never a guess).
+# source_type: typed (real text) | scanned_ocr (we OCR'd a scan).
+# Based on schooling and gender. The official pages list NO income condition, so there is none here.
 id: pudhumai_penn
 name_en: "Pudhumai Penn"
 name_ta: "புதுமைப் பெண்"
-source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+source: https://tnsocialwelfare.tn.gov.in/ta/node/6617
 
-required_documents:  # TODO: confirm from official G.O.
+required_documents:  # TODO: not listed on the official pages; confirm from the official application guide
   - aadhaar
   - marksheet
 
-# null = not confirmed yet: the expiry check is SKIPPED.
-validity_months: {}  # TODO: confirm from official G.O.
+validity_months: {}
+
+versions:
+  - id: school
+    label_en: "School (Class 11–12)"
+    label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
+    course_levels: [class_11_12]
+    conditions:
+      - code: course_level
+        field: course_level
+        check: not_offered
+        value: null
+        source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+        source_quote: "கல்லூரியில் சென்று பயிலும் மாணவியருக்கே இந்த உதவித்தொகை வழங்கப்படும்."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+
+  - id: college
+    label_en: "College (Diploma / UG / PG)"
+    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    course_levels: [diploma, ug, pg]
+    conditions:
+      - code: course_level
+        field: course_level
+        when: {course_level: [pg]}
+        check: one_of
+        value: [pg]
+        source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
+        source_quote: "The girl students should pursue their education in recognized course and college / universities (only first course of higher education will be considered as an eligible factor)"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: needs_confirmation
+        conflict: >-
+          The official pages name UG degree, diploma, ITI and integrated UG+PG courses, and say only the
+          first course of higher education counts. A stand-alone PG course is not mentioned.
+        depends_en: >-
+          It depends on whether your PG course counts as your first course of higher education (for example,
+          an integrated UG+PG course does; the official pages don't mention a separate PG course).
+        depends_ta: >-
+          இது உங்கள் முதுநிலைப் படிப்பு உங்கள் முதல் உயர்கல்விப் படிப்பாகக் கருதப்படுமா என்பதைப் பொறுத்தது
+          (இளநிலை + முதுநிலை இணைந்த படிப்பு கணக்கில் வரும்; தனி முதுநிலைப் படிப்பு பற்றி அதிகாரப்பூர்வ பக்கங்களில் இல்லை).
+      - code: gender
+        field: gender
+        check: one_of
+        value: [female]
+        source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
+        source_quote: "All girl students who studied from Classes 6 to 12 in Government schools will be paid Rs.1,000/- per month directly into their bank account"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: govt_school_6_12
+        field: govt_school_6_12
+        unless: {govt_school_6_12: [aided]}
+        check: one_of
+        value: [government, rte_then_government]
+        source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+        source_quote: "6ஆம் வகுப்பு முதல் 12ஆம் வகுப்பு வரை தமிழக அரசு பள்ளிகளில் படித்த மாணவிகளாக இருத்தல் அவசியம்."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: govt_school_6_12
+        field: govt_school_6_12
+        when: {govt_school_6_12: [aided]}
+        check: one_of
+        value: [aided]
+        source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+        source_quote: "6ஆம் வகுப்பு முதல் 12ஆம் வகுப்பு வரை தமிழக அரசு பள்ளிகளில் படித்த மாணவிகளாக இருத்தல் அவசியம்."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: needs_confirmation
+        conflict: >-
+          Both official pages (English and Tamil) say Government schools only. The Tamil page lists
+          which schools count as Government schools and allows RTE private 6–8 then Government 9–12.
+          Government-aided schools are not mentioned anywhere.
+        depends_en: >-
+          It depends on whether your school counts as a Government school for this scheme: the official pages
+          list only Government school types (panchayat, municipal, Adi Dravidar welfare, tribal welfare, Kallar
+          reclamation and similar schools), not aided schools.
+        depends_ta: >-
+          இந்தத் திட்டத்துக்கு உங்கள் பள்ளி அரசுப் பள்ளியாகக் கருதப்படுமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ
+          பக்கங்களில் அரசுப் பள்ளி வகைகள் (பஞ்சாயத்து யூனியன், நகராட்சி, ஆதிதிராவிடர் நல, பழங்குடியினர் நல, கள்ளர்
+          சீர்மரபினப் பள்ளிகள் போன்றவை) மட்டுமே உள்ளன; அரசு உதவி பெறும் பள்ளிகள் இல்லை.

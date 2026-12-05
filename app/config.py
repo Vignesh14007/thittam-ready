@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # later weeks
     sarvam_api_key: str = ""  # Tamil OCR backup + voice
     gemini_api_key: str = ""  # explanations + embeddings; never personal data
+    # Phase 4: free-tier model names (check https://ai.google.dev/gemini-api/docs/models if one is retired)
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_embed_model: str = "gemini-embedding-001"
     groq_api_key: str = ""  # fallback LLM, text only
 
 

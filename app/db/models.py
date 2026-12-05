@@ -1,7 +1,7 @@
 """Database tables.
 
 Privacy rule: NO table stores document images, full Aadhaar numbers or raw OCR text.
-The scheme_chunks table (pgvector) is added in Week 6.
+go_chunks holds PUBLIC text from official scheme pages / G.O.s only (for RAG).
 """
 import uuid
 from datetime import date, datetime, timezone
@@ -9,9 +9,14 @@ from datetime import date, datetime, timezone
 from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from pgvector.sqlalchemy import Vector
 
 # JSONB on PostgreSQL, plain JSON elsewhere (lets tests run on SQLite)
 JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+# Gemini embeddings are asked for in this size. pgvector on PostgreSQL, a JSON list on SQLite (tests).
+EMBED_DIM = 768
+VectorType = Vector(EMBED_DIM).with_variant(JSON(), "sqlite")
 
 
 def utcnow() -> datetime:
@@ -115,3 +120,20 @@ class AuditLog(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     action: Mapped[str] = mapped_column(String(50))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GoChunk(Base):
+    """A piece of PUBLIC text from an official scheme page or G.O. (data/go_pdfs/), with its embedding.
+
+    Never personal data: only government text goes in here (filled by `python -m app.rag.ingest`).
+    """
+
+    __tablename__ = "go_chunks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    scheme_id: Mapped[str] = mapped_column(String(50), index=True)  # e.g. "pudhumai_penn"
+    source_url: Mapped[str] = mapped_column(String(500))
+    title: Mapped[str] = mapped_column(String(300))
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(VectorType)

@@ -1,19 +1,137 @@
 # TN Post-Matric Scholarship for BC / MBC / DNC students.
-# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+# Every condition cites an official page (see rules/sources.md). status: needs_confirmation = the
+# official sources are unclear or disagree, so the rule engine answers "unknown" (never a guess).
+# source_type: typed (real text) | scanned_ocr (we OCR'd a scan: a number from it alone can't be verified).
 id: bc_mbc_dnc_postmatric
 name_en: "Post-Matric Scholarship (BC / MBC / DNC)"
 name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (BC / MBC / DNC)"
-source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+source: https://bcw.tn.gov.in/sub_page/8
 
-# Documents the student must upload for this check.
-required_documents:  # TODO: confirm from official G.O.
+# Used by the Phase 3 document check (missing documents).
+required_documents:  # TODO: not listed on bcw.tn.gov.in; confirm from the official application guide
   - aadhaar
   - community
   - income
   - marksheet
 
-# How many months a certificate stays valid after its issue date.
-# null = not confirmed yet: the expiry check is SKIPPED (we never guess official values).
+# null = no official number found: the expiry check is SKIPPED (see rules/sources.md).
 validity_months:
-  income: null     # TODO: confirm from official G.O.
-  community: null  # TODO: confirm from official G.O.
+  income: null
+  community: null
+
+versions:
+  - id: school
+    label_en: "School (Class 11–12)"
+    label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
+    course_levels: [class_11_12]
+    conditions:
+      - code: community
+        field: community
+        check: one_of
+        value: [BC, MBC, DNC]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "The Examination fees for the Backward Classes, Most Backward Classes & Denotified Communities students studying in 11th and 12th standards in other than Tamil Medium in Government and Government Aided schools are being reimbursed."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: income
+        field: annual_income
+        when: {community: [BC]}
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Backward Classes -Parental annual income should not exceed Rs.2.50 lakh."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      - code: income
+        field: annual_income
+        when: {community: [MBC, DNC]}
+        check: no_limit
+        value: null
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Most Backward Classes and Denotified Communities students examination fee is reimbursed without any condition."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # The school benefit is an exam-fee refund only for non-Tamil-medium students in Govt / Aided
+      # schools. We don't ask school type or medium yet, so this is always "unknown" (not_asked).
+      - code: institution_and_medium
+        field: null
+        check: not_asked
+        value: "Government or Government Aided school, medium other than Tamil"
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "The examination fee for 11th and 12th standard Tamil medium students has also been waived."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+        depends_en: >-
+          It depends on your school and medium: the exam-fee refund is only for students in Government or
+          Government-aided schools who study in a medium other than Tamil (Tamil medium is already free).
+        depends_ta: >-
+          இது உங்கள் பள்ளி மற்றும் பயிற்று மொழியைப் பொறுத்தது: அரசு அல்லது அரசு உதவி பெறும் பள்ளிகளில்
+          தமிழ் அல்லாத வழியில் படிப்பவர்களுக்கு மட்டுமே தேர்வுக் கட்டணம் திருப்பித் தரப்படும் (தமிழ் வழிக்கு ஏற்கெனவே கட்டணம் இல்லை).
+
+  - id: college
+    label_en: "College (Diploma / UG / PG)"
+    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    course_levels: [diploma, ug, pg]
+    conditions:
+      - code: community
+        field: community
+        check: one_of
+        value: [BC, MBC, DNC]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "scholarships are sanctioned to Backward Classes, Most Backward Classes and Denotified Communities students studying ITI, Diploma in Polytechnics, Post Graduate, Professional and Ph.D. courses."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # Diploma / ITI and PG in Government or Aided colleges: the text and every column of the official
+      # table say "Not exceeding Rs.2.50 Lakh" (first graduate or not only changes WHICH benefit you get).
+      - code: income
+        field: annual_income
+        when: {college_type: [government, aided], course_level: [diploma, pg]}
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Annual parental income should not exceed Rs.2.5 lakh to avail this scholarship."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+      # UG in Government or Aided colleges: up to Rs.2.5 lakh qualifies under every column. Above that,
+      # only the 3-year UG degree column has "No ceiling" (4-year professional courses don't).
+      - code: income
+        field: annual_income
+        when: {college_type: [government, aided], course_level: [ug]}
+        check: max_else_unknown
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Annual parental income should not exceed Rs.2.5 lakh to avail this scholarship."
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: verified
+        depends_en: >-
+          Above Rs.2.5 lakh it depends on your course: the official table says a 3-year UG degree in a
+          Government or Aided college has "No ceiling", but 4-year professional courses need income up to Rs.2.5 lakh.
+        depends_ta: >-
+          ரூ.2.5 இலட்சத்துக்கு மேல் இருந்தால் இது உங்கள் படிப்பைப் பொறுத்தது: அரசு அல்லது அரசு உதவி பெறும்
+          கல்லூரியில் 3 ஆண்டு இளநிலைப் பட்டத்துக்கு வருமான வரம்பு இல்லை; 4 ஆண்டு தொழில்முறைப் படிப்புகளுக்கு ரூ.2.5 இலட்சம் வரை மட்டுமே.
+      - code: income
+        field: annual_income
+        when: {college_type: [self_financing]}
+        check: max
+        value: 250000  # candidate value only; NOT used while status is needs_confirmation
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Govt, Govt.Aided, Self Finance (Govt.Quota)"
+        source_type: typed
+        verified_on: "2026-12-05"
+        status: needs_confirmation
+        conflict: >-
+          The official table includes self-financing colleges only for Government-quota seats. We don't
+          ask how you were admitted, and no official text covers management-quota seats.
+        depends_en: >-
+          It depends on how you got your seat: self-financing colleges count only for Government-quota
+          (counselling) seats, with family income up to Rs.2.5 lakh.
+        depends_ta: >-
+          இது உங்கள் இடம் கிடைத்த முறையைப் பொறுத்தது: சுயநிதிக் கல்லூரிகளில் அரசு ஒதுக்கீடு (கலந்தாய்வு)
+          இடங்களுக்கு மட்டுமே, குடும்ப வருமானம் ரூ.2.5 இலட்சம் வரை இருந்தால் தகுதி உண்டு.
