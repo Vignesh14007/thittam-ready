@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Only used to build app/web/static/app.css. The server never needs Node.",
+  "scripts": {
+    "build:css": "tailwindcss -i app/web/static/tailwind.css -o app/web/static/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

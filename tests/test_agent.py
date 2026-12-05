@@ -185,7 +185,8 @@ def test_rate_limiter_window():
 
 
 def test_upload_rate_limit_endpoint(client):
-    for _ in range(10):  # no consent -> 400, but each request still counts
+    from app.web.routes import UPLOAD_LIMIT
+    for _ in range(UPLOAD_LIMIT):  # no consent -> 400, but each request still counts
         assert client.post("/api/extract", data={}, files=[("files", ("a.jpg", JPEG, "image/jpeg"))]).status_code == 400
     r = client.post("/api/extract", data=CONSENT, files=[("files", ("a.jpg", JPEG, "image/jpeg"))])
     assert r.status_code == 429 and r.json()["detail"]["code"] == "rate_limited"

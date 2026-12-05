@@ -13,3 +13,7 @@ uploads
 data
 eval
 tests
+node_modules
+package.json
+package-lock.json
+scripts

@@ -1,4 +1,5 @@
 """Website routes. "Check and forget": no login, no cookies, nothing personal stored."""
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -33,12 +34,18 @@ MultiPartParser.spool_max_size = MAX_BODY_BYTES
 _MAGIC = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png"}
 
 # Protect the free tier: each IP may upload 10 times in 10 minutes (on /api/extract).
-UPLOAD_LIMIT, UPLOAD_WINDOW_S = 10, 600
+# 60 uploads per 10 minutes per IP. Photos are now added one at a time (phone camera), and a whole college
+# on one Wi-Fi shares one public IP, so 10 was too low for a real pilot. Still protects the free tier.
+UPLOAD_LIMIT, UPLOAD_WINDOW_S = 60, 600
 upload_limiter = RateLimiter(UPLOAD_LIMIT, UPLOAD_WINDOW_S)
+
+# Changes whenever app.css changes, so phones never keep an old cached stylesheet.
+CSS_VERSION = hashlib.sha256((Path(__file__).parent / "static" / "app.css").read_bytes()).hexdigest()[:8]
 
 
 def _render(request: Request, name: str, lang: str, page: str):
     context = {"t": get_texts(lang), "page": page, "grievance_email": get_settings().grievance_email,
+               "css_version": CSS_VERSION,
                "schemes": list(default_rules().values())}
     return templates.TemplateResponse(request, name, context)
 

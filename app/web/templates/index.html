@@ -35,12 +35,18 @@
       <input type="file" id="files-input" accept="image/jpeg,image/png" multiple class="sr-only" disabled>
     </label>
   </div>
+  <!-- "2 of 5 photos added": photos are added one at a time and kept until removed -->
+  <p id="photo-count" class="mt-3 text-sm font-medium text-emerald-700" hidden></p>
 </section>
 
 <!-- Step 3: result -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
   <h2 class="no-print font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
-  <div id="result" class="no-print text-sm text-slate-500" aria-live="polite">{{ t.result_placeholder }}</div>
+  <div id="result" class="no-print text-sm text-slate-500">
+    <p id="result-placeholder">{{ t.result_placeholder }}</p>
+    <p id="status" class="mb-3" aria-live="polite" hidden></p>
+    <div id="cards"></div>
+  </div>
   <!-- Shown after every document's details are confirmed -->
   <div id="report-box" class="mt-6 border-t border-slate-200 pt-4" hidden>
    <div class="no-print">
@@ -133,6 +139,7 @@
     "not_eligible_reason": t.not_eligible_reason, "fix_plan_title": t.fix_plan_title,
     "priority_labels": t.priority_labels, "no_steps": t.no_steps, "whats_ok": t.whats_ok,
     "official_source": t.official_source, "deadline_event": t.deadline_event,
+    "photos_added": t.photos_added, "max_reached": t.max_reached, "remove_photo": t.remove_photo,
   } | tojson }};
   const LANG = {{ t.html_lang | tojson }};
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
@@ -142,25 +149,38 @@
   const step2 = document.getElementById("step2");
   const lockedMsg = document.getElementById("locked-msg");
   const inputs = [document.getElementById("camera-input"), document.getElementById("files-input")];
-  const result = document.getElementById("result");
+  const statusEl = document.getElementById("status");
+  const cardsEl = document.getElementById("cards");
+  const placeholder = document.getElementById("result-placeholder");
+  const photoCount = document.getElementById("photo-count");
 
   function update() {
     const ok = agree.checked && adult.checked;
-    inputs.forEach((el) => { el.disabled = !ok; if (!ok) el.value = ""; });
+    const canAdd = ok && current.length < MAX_FILES;  // at most 5 photos in total
+    inputs.forEach((el) => { el.disabled = !canAdd; if (!ok) el.value = ""; });
     document.querySelectorAll(".upload-btn").forEach((el) => {
-      el.classList.toggle("cursor-not-allowed", !ok);
-      el.classList.toggle("cursor-pointer", ok);
+      el.classList.toggle("cursor-not-allowed", !canAdd);
+      el.classList.toggle("cursor-pointer", canAdd);
+      el.classList.toggle("opacity-50", ok && !canAdd);
     });
     step2.classList.toggle("opacity-50", !ok);
     lockedMsg.hidden = ok;
   }
 
+  // Status line (checking / errors). It never touches the photo cards already added.
   function showMessage(text, isError) {
-    result.replaceChildren();
-    const p = document.createElement("p");
-    p.textContent = text;
-    p.className = isError ? "text-red-700" : "text-slate-600";
-    result.appendChild(p);
+    statusEl.textContent = text;
+    statusEl.className = "mb-3 " + (isError ? "text-red-700" : "text-slate-600");
+    statusEl.hidden = false;
+  }
+  function clearMessage() { statusEl.hidden = true; statusEl.textContent = ""; }
+
+  // "2 of 5 photos added", and the placeholder only when there is no photo yet.
+  function updateCount() {
+    photoCount.hidden = !current.length;
+    photoCount.textContent = current.length >= MAX_FILES ? T.max_reached
+      : T.photos_added.replace("{n}", current.length).replace("{max}", MAX_FILES);
+    placeholder.hidden = current.length > 0;
   }
 
   // One input per field. Values are set with .value (never innerHTML), so OCR text can't inject HTML.
@@ -265,7 +285,7 @@
                          check_needed: "border-amber-300 bg-amber-50", fix_needed: "border-red-300 bg-red-50",
                          not_eligible: "border-red-400 bg-red-100" };
   const ITEM_FIELD = { name: "name", dob: "dob", gender: "gender", cert: "issue_date", issue: "issue_date" };
-  let current = [];  // the latest /api/extract results
+  let current = [];  // every photo added so far (results of /api/extract), kept until the user removes it
   let lastReport = null;  // kept in this page only, for the calendar button
 
   function para(text, cls) {
@@ -290,7 +310,7 @@
 
   function maybeCheck() {
     const docs = current.filter((r) => r.doc_type && r.doc_type !== "unknown" && Object.keys(r.fields).length);
-    if (!docs.length) return;
+    if (!docs.length) { reportBox.hidden = true; saveBox.hidden = true; report.replaceChildren(); return; }
     reportBox.hidden = false;
     saveBox.hidden = true;
     if (docs.some((r) => !r.confirmed)) return report.replaceChildren(para(T.confirm_all, "text-slate-600"));
@@ -460,18 +480,18 @@
   seatQuota.addEventListener("change", maybeCheck);
   showFollowUps();
 
-  function showResults(results) {
-    current = results;
-    reportBox.hidden = true;
-    report.replaceChildren();
-    result.replaceChildren();
-    results.forEach((r, i) => {
+  // Photos are ADDED to the list (a phone camera sends one photo at a time). Earlier photos and their
+  // confirmed details stay; each card has a Remove button.
+  function addResults(results) {
+    let first = null;
+    results.forEach((r) => {
+      current.push(r);
       const card = document.createElement("figure");
       card.className = "mb-6";
       const cap = document.createElement("figcaption");
       if (r.needs_review) {
         // Fail closed: the server did not send this image back. Ask for a clearer photo.
-        cap.textContent = (results.length > 1 ? (i + 1) + ". " : "") + T.review;
+        cap.textContent = T.review;
         cap.className = "rounded-lg bg-amber-50 border border-amber-300 text-amber-800 p-3 font-medium";
         card.append(cap);
       } else {
@@ -486,13 +506,33 @@
         card.append(img, cap);
       }
       if (!r.retake) card.append(detailsForm(r));  // retake: the graph stopped, there is no form
-      result.appendChild(card);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "mt-2 text-sm text-red-700 underline";
+      remove.textContent = T.remove_photo;
+      remove.addEventListener("click", () => {
+        current = current.filter((x) => x !== r);
+        card.remove();
+        afterListChange();
+      });
+      card.append(remove);
+      cardsEl.appendChild(card);
+      first = first || card;
     });
+    afterListChange();
+    if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function afterListChange() {
+    updateCount();
+    update();
+    maybeCheck();
   }
 
   async function upload(fileList) {
     if (!fileList.length) return;
     if (fileList.length > MAX_FILES) return showMessage(T.too_many, true);
+    if (current.length + fileList.length > MAX_FILES) return showMessage(T.max_reached, true);
     const form = new FormData();
     form.append("consent", agree.checked ? "yes" : "no");
     form.append("adult", adult.checked ? "yes" : "no");
@@ -502,7 +542,7 @@
     try {
       const res = await fetch("/api/extract", { method: "POST", body: form });
       const body = await res.json();
-      if (res.ok) return showResults(body.results);
+      if (res.ok) { clearMessage(); return addResults(body.results); }
       const d = body.detail || {};
       const msg = T[d.code] || T.generic;
       showMessage(msg.replace("{i}", d.index ?? ""), true);

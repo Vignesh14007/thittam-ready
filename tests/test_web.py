@@ -194,3 +194,27 @@ def test_step2_lists_allowed_documents(client):
 
 def test_page_has_retake_message(client):
     assert "Please retake a clearer photo." in client.get("/").text
+
+
+# ---------- production CSS + multi-photo page (senior review fixes) ----------
+
+def test_page_uses_local_css_not_cdn(client):
+    html = client.get("/").text
+    assert "cdn.jsdelivr.net" not in html and "/static/app.css?v=" in html
+    css = client.get("/static/app.css")
+    assert css.status_code == 200 and ".hidden{display:none}" in css.text
+
+
+def test_page_keeps_earlier_photos(client):
+    html = client.get("/").text
+    # photos are added to a list with a Remove button; an upload never wipes the earlier cards
+    assert "function addResults" in html and "current.push(r)" in html and "T.remove_photo" in html
+    assert 'id="photo-count"' in html and "current.length + fileList.length > MAX_FILES" in html
+    assert "current = results" not in html
+
+
+def test_photo_texts_in_both_languages():
+    from app.web.texts import TEXTS
+    for lang in ("en", "ta"):
+        assert "{n}" in TEXTS[lang]["photos_added"] and "{max}" in TEXTS[lang]["photos_added"]
+        assert TEXTS[lang]["remove_photo"] and TEXTS[lang]["max_reached"]

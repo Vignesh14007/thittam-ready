@@ -7,9 +7,11 @@ Telegram is optional (v2). It starts only if ENABLE_TELEGRAM=true AND TELEGRAM_B
     BOT_MODE=webhook  -> Telegram pushes messages to /telegram/webhook (deployment)
 """
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from telegram import Update
 
 from app.bot.telegram_handler import build_application
@@ -69,6 +71,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Thittam Ready", version="0.2.0", lifespan=lifespan)
 app.include_router(web_router)
+# Pre-built Tailwind CSS (scripts/build_css.sh): no CDN, works on slow networks.
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "web" / "static"), name="static")
 
 
 @app.get("/health")

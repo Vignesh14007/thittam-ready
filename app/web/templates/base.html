@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t.title }}{% endblock %}</title>
-  <!-- Tailwind Play CDN: fine for development; build a local CSS file before launch -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Pre-built Tailwind CSS served by our own server (rebuild with scripts/build_css.sh) -->
+  <link rel="stylesheet" href="/static/app.css?v={{ css_version }}">
+  <link rel="icon" href="data:,">
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
   <header class="bg-white border-b border-slate-200">

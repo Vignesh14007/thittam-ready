@@ -1,0 +1,3 @@
+/* Source for app.css. Rebuild after changing classes in templates:  ./scripts/build_css.sh */
+@import "tailwindcss";
+@source "../templates";
