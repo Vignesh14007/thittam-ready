@@ -1,16 +1,21 @@
 """Make FAKE Tamil Nadu-style documents for testing. All people, numbers and details are made up.
 
-Run:  python -m eval.generate_fakes
+Run from the project root:  python eval/generate_fakes.py   (or: python -m eval.generate_fakes)
 Writes eval/test_cases/*.jpg + answers.json (the correct value of every field).
 
 Each fake person gets 4 documents: Aadhaar card, community certificate, income certificate and
 SSLC marksheet. Some are in English, some in Tamil, and some are slightly rotated or blurred,
 like real phone photos. Every image says "FAKE SPECIMEN" so nobody mistakes it for a real one.
 """
+import sys
+from pathlib import Path
+
+# Let `python eval/<script>.py` find the `app` and `eval` packages: add the project root to the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import json
 import random
 import re
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 

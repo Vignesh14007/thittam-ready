@@ -1,15 +1,19 @@
 """Field-extraction accuracy on the FAKE test documents (local Tesseract only, no cloud).
 
-Run:  python -m eval.run_extract_eval
+Run from the project root:  python eval/run_extract_eval.py   (or: python -m eval.run_extract_eval)
 Makes the fake documents first if eval/test_cases/answers.json is missing.
 """
+import sys
+from pathlib import Path
+
+# Let `python eval/<script>.py` find the `app` and `eval` packages: add the project root to the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import json
 import re
-import sys
 import time
 import unicodedata
 from collections import defaultdict
-from pathlib import Path
 
 from app.extract.pipeline import read_document
 from eval.generate_fakes import OUT_DIR, generate
