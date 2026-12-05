@@ -1,18 +1,23 @@
 """Website routes. "Check and forget": no login, no cookies, nothing personal stored."""
 import asyncio
 import base64
+import json
 import logging
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
 from app.config import get_settings
 from app.extract.cloud_ocr import improve_with_cloud
 from app.extract.pipeline import read_document
+from app.matching.report import run_checks
+from app.matching.validity import default_rules
 from app.privacy.aadhaar_mask import MaskResult, mask_image
 from app.web.texts import get_texts
 
@@ -36,7 +41,8 @@ _ocr_slots = asyncio.Semaphore(2)
 
 
 def _render(request: Request, name: str, lang: str, page: str):
-    context = {"t": get_texts(lang), "page": page, "grievance_email": get_settings().grievance_email}
+    context = {"t": get_texts(lang), "page": page, "grievance_email": get_settings().grievance_email,
+               "schemes": list(default_rules().values())}
     return templates.TemplateResponse(request, name, context)
 
 
@@ -158,3 +164,53 @@ async def api_extract(request: Request) -> dict:
     logger.info("extract: %d image(s), types=%s, %d need review", len(results),
                 ",".join(r["doc_type"] for r in results), sum(r["needs_review"] for r in results))
     return {"results": results}
+
+
+# ---------- Phase 3: mismatch check on the details the user confirmed (JSON, no images) ----------
+
+MAX_CHECK_BYTES = 16 * 1024
+FieldValue = Annotated[str, StringConstraints(max_length=120)] | int | None
+
+
+class CheckDocument(BaseModel):
+    doc_type: Literal["aadhaar", "community", "income", "marksheet"]
+    fields: dict[Annotated[str, StringConstraints(max_length=30)], FieldValue] = Field(default_factory=dict,
+                                                                                       max_length=10)
+
+
+class CheckRequest(BaseModel):
+    consent: bool
+    adult: bool
+    lang: str = "en"
+    scheme: str | None = None
+    documents: list[CheckDocument] = Field(min_length=1, max_length=MAX_FILES)
+
+
+@router.post("/api/check", max_body_size=MAX_CHECK_BYTES)
+async def api_check(request: Request) -> dict:
+    """Compare the confirmed details across documents. Nothing is stored.
+
+    The answer has codes, document types and static texts only: no name or date is echoed back
+    (not even in error messages, which is why we validate by hand instead of FastAPI's default 422).
+    """
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
+        raise _error(413, "too_big")
+    try:
+        req = CheckRequest.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):  # bad JSON or wrong shape
+        raise _error(422, "bad_request")
+    if not (req.consent and req.adult):
+        raise _error(400, "consent_required")
+    rules = None
+    if req.scheme:
+        rules = default_rules().get(req.scheme)
+        if rules is None:
+            raise _error(400, "unknown_scheme")
+
+    report = run_checks([d.model_dump() for d in req.documents], rules, req.lang)
+    del req  # drop the personal details as soon as we're done
+
+    # Log only counts and the scheme id, never names, dates or other values.
+    logger.info("check: scheme=%s, %d pass, %d warn, %d fail", report["scheme"], *report["counts"].values())
+    return report

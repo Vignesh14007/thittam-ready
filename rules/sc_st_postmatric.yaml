@@ -1,0 +1,17 @@
+# TN Post-Matric Scholarship for SC / ST students.
+# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+id: sc_st_postmatric
+name_en: "Post-Matric Scholarship (SC / ST)"
+name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (SC / ST)"
+source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+
+required_documents:  # TODO: confirm from official G.O.
+  - aadhaar
+  - community
+  - income
+  - marksheet
+
+# null = not confirmed yet: the expiry check is SKIPPED.
+validity_months:
+  income: null     # TODO: confirm from official G.O.
+  community: null  # TODO: confirm from official G.O.

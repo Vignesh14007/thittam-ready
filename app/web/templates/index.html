@@ -41,6 +41,16 @@
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
   <h2 class="font-semibold text-emerald-700 mb-2">{{ t.step3 }}</h2>
   <div id="result" class="text-sm text-slate-500" aria-live="polite">{{ t.result_placeholder }}</div>
+  <!-- Phase 3: readiness check, shown after every document's details are confirmed -->
+  <div id="report-box" class="mt-6 border-t border-slate-200 pt-4" hidden>
+    <h3 class="font-semibold text-slate-800 mb-2">{{ t.report_title }}</h3>
+    <label class="block text-sm font-medium text-slate-700 mb-3">{{ t.scheme_label }}
+      <select id="scheme" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base">
+        {% for s in schemes %}<option value="{{ s.id }}">{{ s.name_ta if t.html_lang == "ta" else s.name_en }}</option>{% endfor %}
+      </select>
+    </label>
+    <div id="report" class="text-sm" aria-live="polite"></div>
+  </div>
 </section>
 
 <script>
@@ -53,8 +63,10 @@
     "check_details": t.check_details, "check_hint": t.check_hint, "doc_types": t.doc_types,
     "unknown_doc": t.unknown_doc, "labels": t.field_labels, "genders": t.genders,
     "communities": t.communities, "choose": t.choose, "low_conf": t.low_conf,
-    "confirm": t.confirm, "confirmed": t.confirmed,
+    "confirm": t.confirm, "confirmed": t.confirmed, "score": t.score_label, "score_note": t.score_note,
+    "confirm_all": t.confirm_all, "not_checked": t.not_checked, "bad_request": t.err_bad_request,
   } | tojson }};
+  const LANG = {{ t.html_lang | tojson }};
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
   const MAX_FILES = 5;
   const agree = document.getElementById("agree");
@@ -84,7 +96,7 @@
   }
 
   // One input per field. Values are set with .value (never innerHTML), so OCR text can't inject HTML.
-  function fieldInput(name, field) {
+  function fieldInput(name, field, docType) {
     let el;
     if (name === "gender" || name === "community") {
       el = document.createElement("select");
@@ -100,6 +112,13 @@
       el.type = name === "dob" || name === "issue_date" ? "date"
         : name === "annual_income" ? "number" : "text";
       if (el.type === "number") { el.min = "0"; el.step = "1"; el.inputMode = "numeric"; }
+      if (name === "dob" && docType === "aadhaar") {
+        // Some Aadhaar cards print only the year of birth, so allow "YYYY" as well as a full date.
+        el.type = "text";
+        el.placeholder = "YYYY-MM-DD / YYYY";
+        el.pattern = "\\d{4}(-\\d{2}-\\d{2})?";
+        el.inputMode = "numeric";
+      }
     }
     el.name = name;
     el.value = field.value ?? "";
@@ -139,7 +158,7 @@
         flag.textContent = "⚠️ " + T.low_conf;
         label.appendChild(flag);
       }
-      label.appendChild(fieldInput(name, field));
+      label.appendChild(fieldInput(name, field, r.doc_type));
       form.appendChild(label);
     });
     const button = document.createElement("button");
@@ -152,15 +171,96 @@
     done.textContent = T.confirmed;
     form.append(button, done);
     form.addEventListener("submit", (e) => {
-      e.preventDefault();  // stays on this page: nothing is sent to the server
-      r.confirmed = Object.fromEntries(new FormData(form));  // used by the readiness check (Phase 3)
+      e.preventDefault();  // no page reload; the details go only to /api/check (not stored)
+      r.confirmed = Object.fromEntries(new FormData(form));
       done.hidden = false;
+      maybeCheck();
     });
     box.append(hint, form);
     return box;
   }
 
+  // ---------- Phase 3: readiness check ----------
+  // The server answers with codes and static texts only. The user's own values (names, dates) are
+  // added here in the browser from the confirmed forms, so they are never part of the server's answer.
+  const reportBox = document.getElementById("report-box");
+  const report = document.getElementById("report");
+  const scheme = document.getElementById("scheme");
+  const ICONS = { pass: "✅", warn: "⚠️", fail: "❌" };
+  const ITEM_FIELD = { name: "name", dob: "dob", gender: "gender", cert: "issue_date", issue: "issue_date" };
+  let current = [];  // the latest /api/extract results
+
+  function para(text, cls) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    p.className = cls;
+    return p;
+  }
+
+  function maybeCheck() {
+    const docs = current.filter((r) => r.doc_type !== "unknown" && Object.keys(r.fields).length);
+    if (!docs.length) return;
+    reportBox.hidden = false;
+    if (docs.some((r) => !r.confirmed)) return report.replaceChildren(para(T.confirm_all, "text-slate-600"));
+    runCheck(docs);
+  }
+
+  async function runCheck(docs) {
+    report.replaceChildren(para(T.checking, "text-slate-600"));
+    const body = {
+      consent: agree.checked, adult: adult.checked, lang: LANG, scheme: scheme.value,
+      documents: docs.map((r) => ({ doc_type: r.doc_type, fields: r.confirmed })),
+    };
+    try {
+      const res = await fetch("/api/check", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) return report.replaceChildren(para(T[(data.detail || {}).code] || T.generic, "text-red-700"));
+      showReport(data, docs);
+    } catch (e) {
+      report.replaceChildren(para(T.generic, "text-red-700"));
+    }
+  }
+
+  function showReport(data, docs) {
+    report.replaceChildren();
+    if (data.score !== null) {
+      report.append(para(T.score.replace("{n}", data.score), "text-lg font-semibold text-slate-800"),
+                    para(T.score_note, "text-xs text-slate-500 mb-3"));
+    }
+    const list = document.createElement("ul");
+    list.className = "space-y-3";
+    data.items.forEach((it) => {
+      const li = document.createElement("li");
+      li.className = "rounded-lg border p-3 " + ({ pass: "border-emerald-200 bg-emerald-50",
+        warn: "border-amber-300 bg-amber-50", fail: "border-red-300 bg-red-50" })[it.status];
+      li.append(para(ICONS[it.status] + " " + it.title, "font-medium text-slate-800"));
+      // Show the user's own values for this item (from the form, never from the server).
+      const field = ITEM_FIELD[it.code.split("_")[0]];
+      if (field && it.status !== "pass") {
+        it.idx.forEach((i) => {
+          const value = (docs[i].confirmed || {})[field];
+          const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
+          li.append(para(label + ": " + (value || "—"), "text-slate-700"));
+        });
+      }
+      if (it.fix) li.append(para("👉 " + it.fix, "mt-1 text-slate-700"));
+      list.appendChild(li);
+    });
+    report.appendChild(list);
+    if (data.skipped.length) {
+      const note = para(T.not_checked + ":", "mt-3 text-xs font-semibold text-slate-500");
+      report.append(note, ...data.skipped.map((s) => para("• " + s.title, "text-xs text-slate-500")));
+    }
+  }
+
+  scheme.addEventListener("change", maybeCheck);
+
   function showResults(results) {
+    current = results;
+    reportBox.hidden = true;
+    report.replaceChildren();
     result.replaceChildren();
     results.forEach((r, i) => {
       const card = document.createElement("figure");

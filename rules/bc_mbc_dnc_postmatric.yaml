@@ -1,0 +1,19 @@
+# TN Post-Matric Scholarship for BC / MBC / DNC students.
+# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+id: bc_mbc_dnc_postmatric
+name_en: "Post-Matric Scholarship (BC / MBC / DNC)"
+name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (BC / MBC / DNC)"
+source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+
+# Documents the student must upload for this check.
+required_documents:  # TODO: confirm from official G.O.
+  - aadhaar
+  - community
+  - income
+  - marksheet
+
+# How many months a certificate stays valid after its issue date.
+# null = not confirmed yet: the expiry check is SKIPPED (we never guess official values).
+validity_months:
+  income: null     # TODO: confirm from official G.O.
+  community: null  # TODO: confirm from official G.O.

@@ -1,0 +1,13 @@
+# Pudhumai Penn scheme (Moovalur Ramamirtham Ammaiyar Higher Education Assurance Scheme).
+# PLACEHOLDER rules. Every value here must be confirmed from the latest official G.O. before real use.
+id: pudhumai_penn
+name_en: "Pudhumai Penn"
+name_ta: "புதுமைப் பெண்"
+source: null  # TODO: confirm from official G.O. (G.O. number, date, page)
+
+required_documents:  # TODO: confirm from official G.O.
+  - aadhaar
+  - marksheet
+
+# null = not confirmed yet: the expiry check is SKIPPED.
+validity_months: {}  # TODO: confirm from official G.O.
