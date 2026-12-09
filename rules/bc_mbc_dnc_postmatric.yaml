@@ -2,31 +2,99 @@
 # Every condition cites an official page (see rules/sources.md). status: needs_confirmation = the
 # official sources are unclear or disagree, so the rule engine answers "unknown" (never a guess).
 # source_type: typed (real text) | scanned_ocr (we OCR'd a scan: a number from it alone can't be verified).
+#
+# Catalog v2 format: see app/schemes/schema.py and docs/ADDING_A_SCHEME.md.
 id: bc_mbc_dnc_postmatric
 name_en: "Post-Matric Scholarship (BC / MBC / DNC)"
-name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (BC / MBC / DNC)"
-source: https://bcw.tn.gov.in/sub_page/8
+# The bcw texts have no clean Tamil scheme name (only OCR'd budget heads), so this is ours. It uses the same
+# spelling as the official Tamil name on tnadw.tn.gov.in, so both post-matric schemes read alike.
+name_ta: "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை (BC / MBC / DNC)"
+name_ta_source: translated
+department_en: "Backward Classes, Most Backward Classes and Minorities Welfare Department"
+department_ta: "பிற்படுத்தப்பட்டோர், மிகவும் பிற்படுத்தப்பட்டோர் மற்றும் சிறுபான்மையினர் நலத் துறை"
+department_ta_source: translated
+level: both
+status: active
+catalog_verified_on: "2026-12-05"
+sources:  # the first one is the main page
+  - https://bcw.tn.gov.in/sub_page/8
+
+categories:
+  level: [school, college, iti_diploma]
+  group: [bc_mbc_dnc]
+  benefit_type: [scholarship, exam_fee, hostel]
+
+benefits_en: >-
+  College (ITI, diploma, UG, PG, professional, Ph.D.): tuition fee and special fee as fixed by the Government,
+  the full exam fee and book money. Students in a hostel attached to their institution also get Rs.400 a month
+  for 10 months (Rs.4,000 a year). School (Class 11–12, Government or aided school, medium other than Tamil):
+  the exam fee is refunded.
+benefits_ta: >-
+  கல்லூரி (ITI, டிப்ளமா, இளநிலை, முதுநிலை, தொழில்முறை, முனைவர்): அரசு நிர்ணயித்த கல்விக் கட்டணம், சிறப்புக்
+  கட்டணம், முழுத் தேர்வுக் கட்டணம், புத்தகத் தொகை. கல்வி நிறுவனத்தின் விடுதியில் தங்குபவர்களுக்கு 10 மாதங்களுக்கு
+  மாதம் ரூ.400 (ஆண்டுக்கு ரூ.4,000). பள்ளி (11–12 ஆம் வகுப்பு, அரசு அல்லது அரசு உதவி பெறும் பள்ளி, தமிழ்
+  அல்லாத பயிற்று மொழி): தேர்வுக் கட்டணம் திருப்பித் தரப்படும்.
+benefits_ta_source: translated
+benefits_sources:
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "Under the scheme, tuition fee and special fee are sanctioned as fixed for the Government educational institutions. Examination fee is sanctioned in full and book money as notified in the scholarship notification."
+    source_type: typed
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "boarding and lodging charges are sanctioned to students who are staying in hostels attached to educational institutions, at the enhanced rate of Rs.4000/-per year (Rs.400/- per month for 10 months in a year)"
+    source_type: typed
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "The Examination fees for the Backward Classes, Most Backward Classes & Denotified Communities students studying in 11th and 12th standards in other than Tamil Medium in Government and Government Aided schools are being reimbursed."
+    source_type: typed
+
+# Used by the Phase 3 document check (missing documents): only the `checkable` ones.
+# validity_months: null = no official number found, so the expiry check is SKIPPED (see rules/sources.md).
+documents_required:
+  - {doc: aadhaar, use: checkable}
+  - {doc: community, use: checkable, validity_months: null}
+  - {doc: income, use: checkable, validity_months: null}
+  - {doc: marksheet, use: checkable}
+  - {doc: bank_passbook, use: reminder_only}
+# TODO: the full document list is not on bcw.tn.gov.in; confirm from the official application guide.
+# Only the Aadhaar-seeded bank account is official (quote below).
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "Students should use their Aadhaar seeded Bank Account and UMIS ID while applying scholarship"
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  portal_url: https://umis.tn.gov.in
+  steps_en:
+    - "College students: apply on the Unified State Scholarship Portal (USSP), through https://umis.tn.gov.in."
+    - "Keep your UMIS ID and an Aadhaar-seeded bank account ready; the money is paid into that account."
+    - "For any questions, contact the District Backward Classes and Minorities Welfare Office in the District Collectorate campus."
+  steps_ta:
+    - "கல்லூரி மாணவர்கள்: ஒருங்கிணைந்த மாநில உதவித்தொகை வலைதளத்தில் (USSP) https://umis.tn.gov.in மூலம் விண்ணப்பிக்கவும்."
+    - "உங்கள் UMIS ID மற்றும் ஆதாருடன் இணைக்கப்பட்ட வங்கிக் கணக்கைத் தயாராக வைத்திருக்கவும்; தொகை அந்தக் கணக்கில் வரவு வைக்கப்படும்."
+    - "சந்தேகங்களுக்கு மாவட்ட ஆட்சியர் அலுவலக வளாகத்தில் உள்ள மாவட்ட பிற்படுத்தப்பட்டோர் மற்றும் சிறுபான்மையினர் நல அலுவலகத்தைத் தொடர்பு கொள்ளவும்."
+  steps_ta_source: translated
+  sources:
+    - source_url: https://bcw.tn.gov.in/sub_page/8
+      source_quote: "pursuing college education must apply through the Unified State Scholarship Portal (USSP) linked to the official site: https://umis.tn.gov.in."
+      source_type: typed
+    - source_url: https://bcw.tn.gov.in/sub_page/8
+      source_quote: "The scholarship amount will be directly credited to the students’ Aadhaar-linked bank accounts"
+      source_type: typed
+    - source_url: https://bcw.tn.gov.in/sub_page/8
+      source_quote: "For any queries contact District Backward Classes and Minorities Welfare Office situated in the Campus of District Collectorate."
+      source_type: typed
+
 # deadline: none. No official last date was found for this scheme (the portal announces it each year),
 # so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
 #   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
-# Used by the Phase 3 document check (missing documents).
-required_documents:  # TODO: not listed on bcw.tn.gov.in; confirm from the official application guide
-  - aadhaar
-  - community
-  - income
-  - marksheet
-
-# null = no official number found: the expiry check is SKIPPED (see rules/sources.md).
-validity_months:
-  income: null
-  community: null
-
-versions:
+who:
   - id: school
     label_en: "School (Class 11–12)"
     label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
-    course_levels: [class_11_12]
+    label_ta_source: translated
+    student_levels: [class_11_12]
     conditions:
       - code: community
         field: community
@@ -38,7 +106,7 @@ versions:
         verified_on: "2026-12-05"
         status: verified
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {community: [BC]}
         check: max
         value: 250000
@@ -48,7 +116,7 @@ versions:
         verified_on: "2026-12-05"
         status: verified
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {community: [MBC, DNC]}
         check: no_limit
         value: null
@@ -74,11 +142,12 @@ versions:
         depends_ta: >-
           இது உங்கள் பள்ளி மற்றும் பயிற்று மொழியைப் பொறுத்தது: அரசு அல்லது அரசு உதவி பெறும் பள்ளிகளில்
           தமிழ் அல்லாத வழியில் படிப்பவர்களுக்கு மட்டுமே தேர்வுக் கட்டணம் திருப்பித் தரப்படும் (தமிழ் வழிக்கு ஏற்கெனவே கட்டணம் இல்லை).
-
+        depends_ta_source: translated
   - id: college
     label_en: "College (Diploma / UG / PG)"
     label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
-    course_levels: [diploma, ug, pg]
+    label_ta_source: translated
+    student_levels: [diploma, ug, pg]
     conditions:
       - code: community
         field: community
@@ -92,8 +161,8 @@ versions:
       # Diploma / ITI and PG in Government or Aided colleges: the text and every column of the official
       # table say "Not exceeding Rs.2.50 Lakh" (first graduate or not only changes WHICH benefit you get).
       - code: income
-        field: annual_income
-        when: {college_type: [government, aided], course_level: [diploma, pg]}
+        field: annual_family_income
+        when: {college_type: [government, aided], student_level: [diploma, pg]}
         check: max
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -104,8 +173,8 @@ versions:
       # UG in Government or Aided colleges, course length not answered: up to Rs.2.5 lakh qualifies under every
       # column. Above that, only the 3-year UG degree column has "No ceiling" (4-year professional courses don't).
       - code: income
-        field: annual_income
-        when: {college_type: [government, aided], course_level: [ug], ug_course: [null]}
+        field: annual_family_income
+        when: {college_type: [government, aided], student_level: [ug], ug_course: [null]}
         check: max_else_unknown
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -118,13 +187,14 @@ versions:
           Government or Aided college has "No ceiling", but 4-year professional courses need income up to Rs.2.5 lakh.
           Please choose your course length above.
         depends_ta: >-
-          ரூ.2.5 இலட்சத்துக்கு மேல் இருந்தால் இது உங்கள் படிப்பைப் பொறுத்தது: அரசு அல்லது அரசு உதவி பெறும்
-          கல்லூரியில் 3 ஆண்டு இளநிலைப் பட்டத்துக்கு வருமான வரம்பு இல்லை; 4 ஆண்டு தொழில்முறைப் படிப்புகளுக்கு ரூ.2.5 இலட்சம் வரை மட்டுமே.
-          மேலே உங்கள் படிப்புக் காலத்தைத் தேர்ந்தெடுக்கவும்.
+          உங்கள் குடும்ப ஆண்டு வருமானம் ரூ.2.5 இலட்சத்துக்கு மேல் இருந்தால், தகுதி உங்கள் படிப்பைப் பொறுத்தது:
+          அரசு / அரசு உதவி பெறும் கல்லூரியில் 3 ஆண்டு இளநிலைப் பட்டத்துக்கு வருமான வரம்பு இல்லை, 4 ஆண்டு தொழில்முறைப்
+          படிப்புகளுக்கு ரூ.2.5 இலட்சம் வரை மட்டுமே. மேலே உங்கள் படிப்புக் காலத்தைத் தேர்ந்தெடுக்கவும்.
+        depends_ta_source: translated
       # Column 2 of the official table: UG Degree, 3 years, Govt & Govt Aided -> "No ceiling".
       - code: income
-        field: annual_income
-        when: {college_type: [government, aided], course_level: [ug], ug_course: [degree_3yr]}
+        field: annual_family_income
+        when: {college_type: [government, aided], student_level: [ug], ug_course: [degree_3yr]}
         check: no_limit
         value: null
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -134,8 +204,8 @@ versions:
         status: verified
       # Column 4: UG Professional Courses, 4 years, Govt / Govt Aided / Self Finance (Govt quota) -> Rs.2.50 lakh.
       - code: income
-        field: annual_income
-        when: {college_type: [government, aided], course_level: [ug], ug_course: [professional_4yr]}
+        field: annual_family_income
+        when: {college_type: [government, aided], student_level: [ug], ug_course: [professional_4yr]}
         check: max
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -145,7 +215,7 @@ versions:
         status: verified
       # Self-financing college, seat quota not answered.
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {college_type: [self_financing], seat_quota: [null]}
         check: max
         value: 250000  # candidate value only; NOT used while status is needs_confirmation
@@ -162,12 +232,13 @@ versions:
         depends_ta: >-
           இது உங்கள் இடம் கிடைத்த முறையைப் பொறுத்தது: சுயநிதிக் கல்லூரிகளில் அரசு ஒதுக்கீடு (கலந்தாய்வு)
           இடங்களுக்கு மட்டுமே, குடும்ப வருமானம் ரூ.2.5 இலட்சம் வரை இருந்தால் தகுதி உண்டு. மேலே உங்கள் இட வகையைத் தேர்ந்தெடுக்கவும்.
+        depends_ta_source: translated
       # Self-financing, Government quota, 3-year UG degree or diploma: columns 2 and 3 (3-year UG degree,
       # Polytechnic) list only Govt & Govt Aided. Whether these students fall under column 5 ("courses not
       # covered") is not stated. Course length not answered also lands here (a 3-year course is possible).
       - code: income
-        field: annual_income
-        when: {college_type: [self_financing], seat_quota: [government], course_level: [ug, diploma],
+        field: annual_family_income
+        when: {college_type: [self_financing], seat_quota: [government], student_level: [ug, diploma],
                ug_course: [degree_3yr, null]}
         check: max
         value: 250000  # candidate value only; NOT used while status is needs_confirmation
@@ -185,13 +256,14 @@ versions:
           table names self-financing colleges only for 4-year professional courses and "other courses" (both up to
           Rs.2.5 lakh), not for 3-year UG degrees or Polytechnic diplomas.
         depends_ta: >-
-          சுயநிதிக் கல்லூரியில் (அரசு ஒதுக்கீடு) உங்கள் படிப்பு கணக்கில் வருமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ
+          இது சுயநிதிக் கல்லூரியில் (அரசு ஒதுக்கீடு) உங்கள் படிப்பு கணக்கில் வருமா என்பதைப் பொறுத்தது. அதிகாரப்பூர்வ
           அட்டவணையில் சுயநிதிக் கல்லூரிகள் 4 ஆண்டு தொழில்முறைப் படிப்புகளுக்கும் "மற்ற படிப்புகளுக்கும்" (இரண்டும் ரூ.2.5
           இலட்சம் வரை) மட்டுமே உள்ளன; 3 ஆண்டு இளநிலைப் பட்டம், பாலிடெக்னிக் டிப்ளமாவுக்கு இல்லை.
+        depends_ta_source: translated
       # Column 4: UG Professional Courses (4 years) include "Self Finance (Govt.quota )" -> Rs.2.50 lakh.
       - code: income
-        field: annual_income
-        when: {college_type: [self_financing], seat_quota: [government], course_level: [ug],
+        field: annual_family_income
+        when: {college_type: [self_financing], seat_quota: [government], student_level: [ug],
                ug_course: [professional_4yr]}
         check: max
         value: 250000
@@ -202,8 +274,8 @@ versions:
         status: verified
       # Column 5: "courses not covered in Col. (2,3,4)" (PG is in none of them), incl. Self Finance (Govt.Quota).
       - code: income
-        field: annual_income
-        when: {college_type: [self_financing], seat_quota: [government], course_level: [pg]}
+        field: annual_family_income
+        when: {college_type: [self_financing], seat_quota: [government], student_level: [pg]}
         check: max
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -213,7 +285,7 @@ versions:
         status: verified
       # Management quota: the official table doesn't mention it at all. Not "not eligible" (not stated), so unknown.
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {college_type: [self_financing], seat_quota: [management]}
         check: max
         value: null
@@ -231,3 +303,4 @@ versions:
         depends_ta: >-
           நிர்வாக ஒதுக்கீட்டு இடங்கள் கணக்கில் வருமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ அட்டவணையில் சுயநிதிக்
           கல்லூரிகளின் அரசு ஒதுக்கீடு (கலந்தாய்வு) இடங்கள் மட்டுமே உள்ளன; நிர்வாக ஒதுக்கீடு பற்றி எதுவும் இல்லை.
+        depends_ta_source: translated

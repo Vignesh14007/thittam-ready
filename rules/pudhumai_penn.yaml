@@ -3,28 +3,83 @@
 # official sources are unclear or disagree, so the rule engine answers "unknown" (never a guess).
 # source_type: typed (real text) | scanned_ocr (we OCR'd a scan).
 # Based on schooling and gender. The official pages list NO income condition, so there is none here.
+#
+# Catalog v2 format: see app/schemes/schema.py and docs/ADDING_A_SCHEME.md.
 id: pudhumai_penn
 name_en: "Pudhumai Penn"
 name_ta: "புதுமைப் பெண்"
-source: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+name_ta_source: official
+department_en: "Social Welfare and Women Empowerment Department"
+department_ta: "சமூக நலன் மற்றும் மகளிர் உரிமைத் துறை"
+department_ta_source: translated
+level: college  # the school version below only says "not offered" (college students only)
+status: active
+catalog_verified_on: "2026-12-05"
+sources:  # the first one is the main page
+  - https://tnsocialwelfare.tn.gov.in/ta/node/6617
+  - https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
+
+categories:
+  level: [college, iti_diploma]
+  group: [girls]
+  benefit_type: [monthly_support]
+
+benefits_en: >-
+  Rs.1,000 every month, paid straight into your bank account, until you finish your first higher-education
+  course (UG degree, diploma or ITI). You can get it on top of other scholarships.
+benefits_ta: >-
+  உங்கள் முதல் உயர்கல்விப் படிப்பு (இளநிலைப் பட்டம், டிப்ளமா அல்லது ITI) முடியும் வரை மாதம் ரூ.1,000 நேரடியாக
+  உங்கள் வங்கிக் கணக்கில் வரவு வைக்கப்படும். மற்ற உதவித்தொகைகளுடன் சேர்த்தும் இதைப் பெறலாம்.
+benefits_ta_source: translated
+benefits_sources:
+  - source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
+    source_quote: "will be paid Rs.1,000/- per month directly into their bank account till the uninterrupted completion of their undergraduate degree, diploma and ITI courses. The students shall be eligible for this in addition to other scholarships"
+    source_type: typed
+  - source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+    source_quote: "வேறு திட்டங்களின் கீழ் நிதியுதவி பெறும் மாணவியரும் கூடுதலாக இத்திட்டத்தின் கீழ் உதவித்தொகை பெற இயலும்"
+    source_type: typed
+
+# Used by the Phase 3 document check (missing documents): only the `checkable` ones.
+documents_required:
+  - {doc: aadhaar, use: checkable}
+  - {doc: marksheet, use: checkable}
+  - {doc: bank_passbook, use: reminder_only}
+# TODO: the document list is not on the official pages; confirm from the official application guide.
+# Only the bank account is official (the money is paid into it, quote in benefits_sources).
+documents_status: needs_confirmation
+
+how_to_apply:
+  channel: college_nodal
+  # Named on the official Tamil page as the scheme's new portal; unreachable on 5 Dec 2026 (see rules/sources.md).
+  portal_url: https://www.pudhumaipenn.tn.gov.in
+  steps_en:
+    - "Register through the scheme coordinator at your college, on the Pudhumai Penn portal (https://www.pudhumaipenn.tn.gov.in)."
+    - "Students already in higher education can also apply, for the remaining years of their course."
+  steps_ta:
+    - "இத்திட்டத்திற்கென புதிய மறுசீரமைக்கப்பட்ட வலைதளம் (https://www.pudhumaipenn.tn.gov.in) உருவாக்கப்பட்டுள்ளது. மாணவியர்கள் தாங்கள் உயர்கல்வி பயிலும் கல்லூரியின் ஒருங்கிணைப்பாளரைக் கொண்டு இத்திட்டத்தின் கீழ் பதிவு செய்திட இயலும்."
+    - "ஏற்கெனவே உயர்கல்வியில் சேர்ந்த மாணவியரும், மீதமிருக்கும் ஆண்டுகளுக்கான படிப்பிற்கு இந்த உதவித்தொகை பெற விண்ணப்பிக்கலாம்."
+  steps_ta_source: official
+  sources:
+    - source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+      source_quote: "மாணவியர்கள் தாங்கள் உயர்கல்வி பயிலும் கல்லூரியின் ஒருங்கிணைப்பாளரைக் கொண்டு இத்திட்டத்தின் கீழ் பதிவு செய்திட இயலும்."
+      source_type: typed
+    - source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+      source_quote: "ஏற்கெனவே உயர்கல்வியில் சேர்ந்த மாணவியரும், மீதமிருக்கும் ஆண்டுகளுக்கான படிப்பிற்கு இந்த உதவித்தொகை பெற விண்ணப்பிக்கலாம்."
+      source_type: typed
+
 # deadline: none. No official last date was found for this scheme (the portal announces it each year),
 # so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
 #   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
-required_documents:  # TODO: not listed on the official pages; confirm from the official application guide
-  - aadhaar
-  - marksheet
-
-validity_months: {}
-
-versions:
+who:
   - id: school
     label_en: "School (Class 11–12)"
     label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
-    course_levels: [class_11_12]
+    label_ta_source: translated
+    student_levels: [class_11_12]
     conditions:
       - code: course_level
-        field: course_level
+        field: student_level
         check: not_offered
         value: null
         source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
@@ -36,11 +91,12 @@ versions:
   - id: college
     label_en: "College (Diploma / UG / PG)"
     label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
-    course_levels: [diploma, ug, pg]
+    label_ta_source: translated
+    student_levels: [diploma, ug, pg]
     conditions:
       - code: course_level
-        field: course_level
-        when: {course_level: [pg]}
+        field: student_level
+        when: {student_level: [pg]}
         check: one_of
         value: [pg]
         source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
@@ -57,6 +113,7 @@ versions:
         depends_ta: >-
           இது உங்கள் முதுநிலைப் படிப்பு உங்கள் முதல் உயர்கல்விப் படிப்பாகக் கருதப்படுமா என்பதைப் பொறுத்தது
           (இளநிலை + முதுநிலை இணைந்த படிப்பு கணக்கில் வரும்; தனி முதுநிலைப் படிப்பு பற்றி அதிகாரப்பூர்வ பக்கங்களில் இல்லை).
+        depends_ta_source: translated
       - code: gender
         field: gender
         check: one_of
@@ -95,6 +152,7 @@ versions:
           list only Government school types (panchayat, municipal, Adi Dravidar welfare, tribal welfare, Kallar
           reclamation and similar schools), not aided schools.
         depends_ta: >-
-          இந்தத் திட்டத்துக்கு உங்கள் பள்ளி அரசுப் பள்ளியாகக் கருதப்படுமா என்பதைப் பொறுத்தது: அதிகாரப்பூர்வ
+          இது இந்தத் திட்டத்துக்கு உங்கள் பள்ளி அரசுப் பள்ளியாகக் கருதப்படுமா என்பதைப் பொறுத்தது. அதிகாரப்பூர்வ
           பக்கங்களில் அரசுப் பள்ளி வகைகள் (பஞ்சாயத்து யூனியன், நகராட்சி, ஆதிதிராவிடர் நல, பழங்குடியினர் நல, கள்ளர்
           சீர்மரபினப் பள்ளிகள் போன்றவை) மட்டுமே உள்ளன; அரசு உதவி பெறும் பள்ளிகள் இல்லை.
+        depends_ta_source: translated

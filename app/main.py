@@ -17,6 +17,7 @@ from telegram import Update
 from app.bot.telegram_handler import build_application
 from app.config import Settings, get_settings
 from app.db.session import init_db, try_init_db
+from app.schemes.catalog import all_schemes
 from app.web.routes import router as web_router
 
 settings = get_settings()
@@ -52,6 +53,8 @@ async def _stop_bot(bot_app) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Load + check every scheme file now: a broken file stops start-up with a clear error (file + field).
+    logger.info("Scheme catalog: %d schemes loaded.", len(all_schemes()))
     app.state.bot = None
     if telegram_enabled(settings):
         init_db()  # the bot stores consent per user: it can't run without the database

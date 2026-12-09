@@ -2,34 +2,101 @@
 # Every condition cites an official page (see rules/sources.md). status: needs_confirmation = the
 # official sources are unclear or missing, so the rule engine answers "unknown" (never a guess).
 # SC rules: Adi Dravidar Welfare Dept (tnadw.tn.gov.in). ST rules: Tribal Welfare Dept (tntribalwelfare.tn.gov.in).
+#
+# Catalog v2 format: see app/schemes/schema.py and docs/ADDING_A_SCHEME.md.
 id: sc_st_postmatric
 name_en: "Post-Matric Scholarship (SC / ST)"
-name_ta: "மேல்நிலைக் கல்வி உதவித்தொகை (SC / ST)"
-source: https://tnadw.tn.gov.in/scholarships/postmatric
+# Official Tamil name: typed tnadw page (State Special Post-Matric). The codes in brackets are added by us.
+name_ta: "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை (SC / ST)"
+name_ta_source: official
+department_en: "Adi Dravidar and Tribal Welfare Department"
+department_ta: "ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நலத் துறை"
+department_ta_source: translated
+level: both
+status: active
+catalog_verified_on: "2026-12-05"
+sources:  # the first one is the main page
+  - https://tnadw.tn.gov.in/scholarships/postmatric
+  - https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+  - https://tnadw.tn.gov.in/downloads/postmatric-guidelines-2021.pdf
+
+categories:
+  level: [school, college, iti_diploma]
+  group: [sc_st]
+  benefit_type: [scholarship]
+
+# Two sentences, same order in English and Tamil: the first Tamil one is copied from tnadw (official),
+# the ST one exists only in English on tntribalwelfare, so its Tamil is ours (translated).
+benefits_en:
+  - "For Adi Dravidar students studying recognised courses above Class 10 in recognised institutions in Tamil Nadu, the Government credits education fees and academic allowances as a scholarship to the student's bank savings account."
+  - "ST students also get a yearly maintenance allowance; the amount depends on the course and on whether you stay in a hostel or are a day scholar."
+benefits_ta:
+  - "இத்திட்டத்தின் கீழ், தமிழ் நாட்டிலுள்ள அங்கீகரிக்கப்பட்ட கல்வி நிறுவனங்களில் பத்தாம் வகுப்பிற்கு மேற்பட்ட அங்கீகரிக்கப்பட்ட படிப்புகளில் கல்வி பயிலும் ஆதிதிராவிடர் மாணாக்கருக்கு கல்விக் கட்டணங்கள் மற்றும் கல்விப்படி (Academic allowances) ஆகியவை கல்வி உதவித் தொகையாக மாணாக்கரின் வங்கி சேமிப்புக் கணக்குகளில் அரசால் வரவு வைக்கப்படுகிறது."
+  - "பழங்குடியின மாணவர்களுக்கு ஆண்டுதோறும் பராமரிப்புப் படியும் உண்டு; அதன் தொகை படிப்பையும், விடுதியில் தங்குகிறீர்களா அல்லது வீட்டிலிருந்து வருகிறீர்களா என்பதையும் பொறுத்தது."
+benefits_ta_source: [official, translated]
+benefits_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+    source_quote: "educational fees and academic allowances are credited to the students' bank accounts by the Government as scholarships."
+    source_type: typed
+  - source_url: https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+    source_quote: "Maintenance Allowance Group Courses Hosteller (Rs./Year) Day Scholar (Rs./Year)"
+    source_type: typed
+
+# Used by the Phase 3 document check: only the `checkable` ones. Both official pages list these "Required
+# Documents"; we can't read the bonafide certificate, and bank details are never uploaded, so those two are
+# reminders only.
+# validity_months: null = no official number found, so the expiry check is SKIPPED. Both the SC and ST
+# guidelines say the income certificate is taken once, at admission (not a fixed number of months).
+documents_required:
+  - {doc: aadhaar, use: checkable}
+  - {doc: community, use: checkable, validity_months: null}
+  - {doc: income, use: checkable, validity_months: null}
+  - {doc: marksheet, use: checkable}
+  - {doc: bonafide, use: reminder_only}
+  - {doc: bank_passbook, use: reminder_only}
+documents_status: verified
+documents_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+    source_quote: "Required Documents Community Certificate Income Certificate Previous year mark sheet Bonafide certificate from institution Bank passbook copy Aadhaar card"
+    source_type: typed
+  - source_url: https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+    source_quote: "Required Documents Community Certificate Income Certificate Previous Year Mark Sheet Bonafide Certificate from Institution Bank Passbook Copy Aadhaar Card"
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  # The official page names the "Postmatric Scholarship Portal" but gives no *.gov.in address, so no portal_url.
+  portal_url: null
+  steps_en:
+    - "Apply online through the Postmatric Scholarship Portal."
+    - "Headmaster / College Principal / District Adi Dravidar and Tribal Welfare Officer (for students studying in Tamil Nadu)."
+  steps_ta:
+    # The portal's address is not in any saved official text (and must be *.gov.in), so it is named only.
+    - "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை வலைதளத்தில் (Postmatric Scholarship Portal) இணையவழியாக விண்ணப்பிக்கவும்."
+    # Copied from tnadw: the official Tamil contact list.
+    - "பள்ளித் தலைமை ஆசிரியர்கள் / கல்லூரி முதல்வர்கள் / மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர்கள் (தமிழ்நாட்டில் பயிலும் மாணாக்கர்களுக்கு)."
+  steps_ta_source: [translated, official]
+  # Shown before step 2 on the page and in print: "For help, contact:" / "உதவிக்கு அணுகவும்:" (app/web/texts.py).
+  step_labels: [null, contact]
+  sources:
+    - source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+      source_quote: "Apply online through the Postmatric Scholarship Portal."
+      source_type: typed
+    - source_url: https://tnadw.tn.gov.in/scholarships/postmatric
+      source_quote: "Headmaster / College Principal / District Adi Dravidar and Tribal Welfare Officer (for students studying in Tamil Nadu)."
+      source_type: typed
+
 # deadline: none. No official last date was found for this scheme (the portal announces it each year),
 # so the page's "Add deadline to calendar" button stays hidden. Format when one is confirmed:
 #   deadline: {date: YYYY-MM-DD, source_url: https://....gov.in/..., source_quote: "..."}
 
-# Used by the Phase 3 document check. Both official pages list these "Required Documents" (plus a
-# bonafide certificate and bank passbook, which we can't read yet).
-required_documents:
-  - aadhaar
-  - community
-  - income
-  - marksheet
-
-# null = no official number found: the expiry check is SKIPPED. Both the SC and ST guidelines say the
-# income certificate is taken once, at admission (not a fixed number of months).
-validity_months:
-  income: null
-  community: null
-
 # The rules are the same for school (Class 11–12) and college: "beyond Class 10th".
-versions:
+who:
   - id: school
     label_en: "School (Class 11–12)"
     label_ta: "பள்ளி (11–12 ஆம் வகுப்பு)"
-    course_levels: [class_11_12]
+    label_ta_source: translated
+    student_levels: [class_11_12]
     conditions: &conditions
       - code: community
         field: community
@@ -62,7 +129,7 @@ versions:
         verified_on: "2026-12-05"
         status: verified
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {community: [ST]}
         check: max
         value: 250000
@@ -72,7 +139,7 @@ versions:
         verified_on: "2026-12-05"
         status: verified
       - code: income
-        field: annual_income
+        field: annual_family_income
         when: {community: [SC]}
         check: max
         value: 250000
@@ -89,5 +156,6 @@ versions:
   - id: college
     label_en: "College (Diploma / UG / PG)"
     label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
-    course_levels: [diploma, ug, pg]
+    label_ta_source: translated
+    student_levels: [diploma, ug, pg]
     conditions: *conditions

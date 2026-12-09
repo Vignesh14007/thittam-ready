@@ -9,9 +9,7 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-import yaml
-
-from app.matching.compare import DOC_TYPES, Doc, item
+from app.matching.compare import Doc, item
 
 RULES_DIR = Path(__file__).resolve().parent.parent.parent / "rules"
 HAS_ISSUE_DATE = ("community", "income")  # documents with a date of issue (see app/extract/fields.py)
@@ -27,20 +25,11 @@ class SchemeRules:
     source: str | None = None
 
 
-def _load_file(path: Path) -> SchemeRules:
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    required = tuple(data.get("required_documents") or ())
-    unknown = set(required) - set(DOC_TYPES)
-    if unknown:
-        raise ValueError(f"{path.name}: unknown document type(s) {sorted(unknown)}")
-    return SchemeRules(id=data["id"], name_en=data.get("name_en", data["id"]), name_ta=data.get("name_ta", data["id"]),
-                       required_documents=required, validity_months=dict(data.get("validity_months") or {}),
-                       source=data.get("source"))
-
-
 def load_rules(rules_dir: Path = RULES_DIR) -> dict[str, SchemeRules]:
-    """All schemes in rules_dir, by id, in file-name order."""
-    return {r.id: r for r in (_load_file(p) for p in sorted(rules_dir.glob("*.yaml")))}
+    """All schemes in rules_dir (catalog v2 format), by id, in file-name order.
+    required_documents = the scheme's `checkable` documents (the ones our app can read)."""
+    from app.schemes.catalog import load_catalog, to_rules  # here, to avoid an import loop
+    return {sid: to_rules(s) for sid, s in load_catalog(rules_dir).items()}
 
 
 @lru_cache

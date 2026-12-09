@@ -23,13 +23,15 @@ import re
 
 import yaml
 
+from app.schemes.profile_fields import STUDENT_LEVELS
+
 RULES_DIR = Path(__file__).resolve().parent.parent.parent / "rules"
 
 STATUSES = ("verified", "needs_confirmation")
 SOURCE_TYPES = ("typed", "scanned_ocr")  # typed = web page / PDF with real text; scanned_ocr = we OCR'd a scan
 CHECKS = ("one_of", "max", "max_else_unknown", "no_limit", "not_offered", "not_asked")
 NUMBER_CHECKS = ("max", "max_else_unknown")
-COURSE_LEVELS = ("class_11_12", "diploma", "ug", "pg")
+COURSE_LEVELS = STUDENT_LEVELS  # the page still asks only class_11_12 / diploma / ug / pg
 ANSWER_FIELDS = ("course_level", "govt_school_6_12", "college_type", "first_graduate", "ug_course", "seat_quota",
                  "gender", "community", "annual_income")
 # Follow-up questions: kept only when their parent answer makes them relevant (the page shows them only then).
@@ -104,20 +106,28 @@ def _validate_deadline(scheme_id: str, d) -> None:
         raise ValueError(f"{scheme_id}: deadline needs a date (YYYY-MM-DD), an official source_url and source_quote")
 
 
-def load_scheme(path: Path) -> dict:
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+def validate_scheme(data: dict, where: str) -> dict:
+    """The engine's own safety checks on one scheme in the engine's shape (`versions` / `course_levels`).
+    The catalog (app/schemes/catalog.py) runs these on every scheme file too."""
     if "deadline" in data:
         _validate_deadline(data["id"], data["deadline"])
     for version in data.get("versions") or []:
         if not set(version.get("course_levels") or ()) <= set(COURSE_LEVELS):
-            raise ValueError(f"{path.name}: version {version.get('id')!r} has an unknown course level")
+            raise ValueError(f"{where}: version {version.get('id')!r} has an unknown course level")
         for cond in version.get("conditions") or []:
             _validate(data["id"], cond)
     return data
 
 
+def load_scheme(path: Path) -> dict:
+    """One file already in the engine's shape (tests use this; real scheme files go through the catalog)."""
+    return validate_scheme(yaml.safe_load(path.read_text(encoding="utf-8")) or {}, path.name)
+
+
 def load_schemes(rules_dir: Path = RULES_DIR) -> dict[str, dict]:
-    return {d["id"]: d for d in (load_scheme(p) for p in sorted(rules_dir.glob("*.yaml")))}
+    """Every scheme file in rules_dir (catalog v2 format), turned into the engine's shape."""
+    from app.schemes.catalog import load_catalog, to_engine  # here, because the catalog imports this module
+    return {sid: to_engine(s) for sid, s in load_catalog(rules_dir).items()}
 
 
 @lru_cache

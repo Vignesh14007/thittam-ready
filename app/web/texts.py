@@ -190,6 +190,7 @@ TEXTS: dict[str, dict] = {
              "at any time: just close the page. Because we keep nothing, there is nothing left to delete."),
         ],
         "back": "← Back to the check",
+        "step_label_contact": "For help, contact:",
     },
     "ta": {
         "html_lang": "ta",
@@ -386,6 +387,7 @@ TEXTS: dict[str, dict] = {
              "வைத்திருக்காததால், நீக்க வேண்டியது எதுவும் இல்லை."),
         ],
         "back": "← சரிபார்ப்புக்குத் திரும்பு",
+        "step_label_contact": "உதவிக்கு அணுகவும்:",
     },
 }
 
