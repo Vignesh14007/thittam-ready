@@ -1,0 +1,10 @@
+{# The scheme page's main action. Only browse_and_check schemes get the check button (18+ users). #}
+{% if s.mode == "browse_and_check" %}
+<div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+  <a href="/?lang={{ t.html_lang }}&amp;scheme={{ s.id }}#step1" data-check-btn
+     class="check-btn flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-center font-medium text-white hover:bg-emerald-800">{{ t.browse.check_btn }}</a>
+  <p class="mt-2 text-sm text-emerald-900">{{ t.browse.check_hint }}</p>
+</div>
+{% else %}
+<p class="info-only rounded-2xl border border-sky-200 bg-sky-50 p-4 text-base text-sky-900">{{ t.browse.info_only_note if s.badge == 'browse_only' else t.browse.info_only_note_other }}</p>
+{% endif %}

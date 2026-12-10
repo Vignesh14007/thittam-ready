@@ -90,10 +90,10 @@ who:
         status: verified
 
   - id: college
-    label_en: "College (Diploma / UG / PG)"
-    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    label_en: "College (ITI / Diploma / UG / PG)"
+    label_ta: "கல்லூரி (ஐடிஐ / டிப்ளமா / இளநிலை / முதுநிலை)"
     label_ta_source: translated
-    student_levels: [diploma, ug, pg]
+    student_levels: [iti, diploma, ug, pg]
     conditions:
       - code: course_level
         field: student_level
@@ -157,3 +157,18 @@ who:
           பக்கங்களில் அரசுப் பள்ளி வகைகள் (பஞ்சாயத்து யூனியன், நகராட்சி, ஆதிதிராவிடர் நல, பழங்குடியினர் நல, கள்ளர்
           சீர்மரபினப் பள்ளிகள் போன்றவை) மட்டுமே உள்ளன; அரசு உதவி பெறும் பள்ளிகள் இல்லை.
         depends_ta_source: translated
+      # ITI is named in both official pages (closes rules/sources.md follow-up 8).
+      - code: course_level
+        field: student_level
+        when: {student_level: [iti]}
+        check: one_of
+        value: [iti]
+        source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn
+        source_quote: "till the uninterrupted completion of their undergraduate degree, diploma and ITI courses"
+        source_type: typed
+        also_in:
+          source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6617
+          source_quote: "டிப்ளமா, ITI, இளநிலை மற்றும் முதுநிலை இணைந்த படிப்புகள்"
+          source_type: typed
+        verified_on: "2026-12-10"
+        status: verified

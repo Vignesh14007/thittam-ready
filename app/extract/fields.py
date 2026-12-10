@@ -123,7 +123,9 @@ _COMMUNITY = [
 _GENDER = [  # "female" before "male"; Tamil ஆண் must not match inside ஆண்டு (year)
     ("female", rf"\bfemale\b|(?<![{TAMIL}])பெண்(?![{TAMIL}])"),
     ("male", rf"\bmale\b|(?<![{TAMIL}])ஆண்(?![{TAMIL}])"),
-    ("transgender", r"\btransgender\b|திருநங்கை"),
+    # திருநர் is the word we use. A printed card may still use the older word, so the reader accepts it too
+    # (the only place the old word is allowed: tests/test_browse.py checks every other file).
+    ("transgender", r"\btransgender\b|திருநர்|திருநங்கை"),
 ]
 
 

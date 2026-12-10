@@ -384,15 +384,15 @@ def test_draft_eval_compare():
     from eval.run_draft_eval import compare
     ref = yaml.safe_load((ds.RULES_DIR / "pudhumai_penn.yaml").read_text(encoding="utf-8"))
     same = compare(ref, ref)
-    assert len(same["matched"]) == 5 and not (same["wrong"] or same["missed"] or same["extra"])
+    assert len(same["matched"]) == 6 and not (same["wrong"] or same["missed"] or same["extra"])
     draft = copy.deepcopy(ref)
     college = draft["who"][1]["conditions"]
     college[1]["value"] = ["female", "male"]  # wrong values
-    del college[0]                              # missed: the PG rule
+    del college[-1], college[0]                 # missed: the ITI and PG rules (both on student_level)
     college.append({"code": "income", "field": "annual_family_income", "check": "max", "value": 100000})  # extra
     c = compare(ref, draft)
-    assert (len(c["matched"]), len(c["wrong"]), len(c["missed"]), len(c["extra"])) == (3, 1, 1, 1)
-    assert "gender" in c["wrong"][0] and "pg" in c["missed"][0] and "annual_family_income" in c["extra"][0]
+    assert (len(c["matched"]), len(c["wrong"]), len(c["missed"]), len(c["extra"])) == (3, 1, 2, 1)
+    assert "gender" in c["wrong"][0] and "pg" in c["missed"][0] and "iti" in c["missed"][1] and "annual_family_income" in c["extra"][0]
 
 
 async def test_busy_gemini_is_retried_a_few_times_then_stops(monkeypatch):

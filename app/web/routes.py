@@ -4,17 +4,24 @@ import json
 import logging
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from xml.sax.saxutils import escape as xml_escape
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartParser
 
-from app.agent.graph import known_scheme, run_check, run_upload
+from app.agent.combined_report import MAX_SCHEMES, run_combined
+from app.agent.graph import answers_from_documents, known_scheme, run_check, run_upload
 from app.config import get_settings
 from app.matching.validity import default_rules
+from app.schemes.catalog import all_schemes, can_check, get_scheme, how_to_apply_steps
+from app.schemes.finder import find_schemes
+from app.schemes.schema import BENEFIT_TYPES, CATEGORY_LEVELS, Scheme
+from app.schemes.who_text import who_can_apply, who_line
 from app.web.ratelimit import RateLimiter
 from app.web.texts import get_texts
 
@@ -43,11 +50,14 @@ upload_limiter = RateLimiter(UPLOAD_LIMIT, UPLOAD_WINDOW_S)
 CSS_VERSION = hashlib.sha256((Path(__file__).parent / "static" / "app.css").read_bytes()).hexdigest()[:8]
 
 
-def _render(request: Request, name: str, lang: str, page: str):
+def _render(request: Request, name: str, lang: str, page: str, toggle_query: str = "", status_code: int = 200,
+            **extra):
+    """toggle_query = the page's own query (e.g. filters) kept by the language toggle, ending in "&"."""
     context = {"t": get_texts(lang), "page": page, "grievance_email": get_settings().grievance_email,
-               "css_version": CSS_VERSION,
-               "schemes": list(default_rules().values())}
-    return templates.TemplateResponse(request, name, context)
+               "css_version": CSS_VERSION, "toggle_query": toggle_query, "meta_description": None,
+               # The check page's picker: only schemes that offer the document check (never information-only ones).
+               "schemes": [r for r in default_rules().values() if can_check(r.id)], **extra}
+    return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -58,6 +68,151 @@ async def index(request: Request, lang: str = "en"):
 @router.get("/privacy", response_class=HTMLResponse)
 async def privacy(request: Request, lang: str = "en"):
     return _render(request, "privacy.html", lang, "/privacy")
+
+
+# ---------- Milestone 4: browse the schemes (no upload, no JavaScript needed) ----------
+# Filters are URL query parameters, so a filtered list can be shared as a link. Nothing is logged or stored.
+
+BROWSE_GROUPS = ("girls", "bc_mbc_dnc", "sc_st", "minority", "differently_abled", "first_graduate", "merit")
+MAX_SEARCH = 60
+
+
+def _text(value) -> list[str]:
+    """A YAML text that may be one string or a list of sentences -> list of sentences."""
+    return value if isinstance(value, list) else [value]
+
+
+def _badge(scheme: Scheme) -> str:
+    """Which mode badge: the "(school students)" words only for a school-only scheme."""
+    if scheme.mode == "browse_and_check":
+        return "browse_and_check"
+    return "browse_only" if scheme.level == "school" else "browse_only_other"
+
+
+def _squash(text: str) -> str:
+    return "".join(text.casefold().split())
+
+
+def _matches(scheme: Scheme, q: str) -> bool:
+    """Search in the English AND the Tamil name, ignoring case and spaces ("pudhumaipenn" finds it too)."""
+    return not q or any(_squash(q) in _squash(name) for name in (scheme.name_en, scheme.name_ta))
+
+
+def browse(level: str = "", group: str = "", benefit: str = "", q: str = "") -> list[Scheme]:
+    """Active schemes in every chosen category whose name contains q. Unknown filter values are ignored."""
+    return [s for s in all_schemes() if s.status == "active"
+            and (not level or level in s.categories.level)
+            and (not group or group in s.categories.group)
+            and (not benefit or benefit in s.categories.benefit_type)
+            and _matches(s, q)]
+
+
+@router.get("/schemes", response_class=HTMLResponse)
+async def schemes_page(request: Request, lang: str = "en", level: str = "", group: str = "", benefit: str = "",
+                       q: str = ""):
+    level = level if level in CATEGORY_LEVELS else ""
+    group = group if group in BROWSE_GROUPS else ""
+    benefit = benefit if benefit in BENEFIT_TYPES else ""
+    q = " ".join(q.split())[:MAX_SEARCH]
+    t = get_texts(lang)
+    ta = t["html_lang"] == "ta"
+    cards = [{"id": s.id, "name": s.name_ta if ta else s.name_en, "mode": s.mode, "badge": _badge(s), "who": who_line(s, lang),
+              "benefit": " ".join(_text(s.benefits_ta if ta else s.benefits_en))}
+             for s in browse(level, group, benefit, q)]
+    chosen = {k: v for k, v in (("level", level), ("group", group), ("benefit", benefit), ("q", q)) if v}
+    return _render(request, "schemes.html", lang, "/schemes",
+                   toggle_query=urlencode(chosen) + "&" if chosen else "", meta_description=t["browse"]["intro"],
+                   cards=cards, chosen=chosen, levels=CATEGORY_LEVELS, groups=BROWSE_GROUPS,
+                   benefit_types=BENEFIT_TYPES)
+
+
+MAX_DESCRIPTION = 160  # search engines show about this many characters
+
+
+def meta_description(scheme: Scheme, lang: str) -> str:
+    """For search results: the one-line "who it's for" (made from the rules) + the benefit, in the page's
+    language, cut at a word near 160 characters."""
+    ta = get_texts(lang)["html_lang"] == "ta"
+    benefit = " ".join(_text(scheme.benefits_ta if ta else scheme.benefits_en))
+    text = " ".join(f"{who_line(scheme, lang)}. {benefit}".split())
+    if len(text) <= MAX_DESCRIPTION:
+        return text
+    return text[:MAX_DESCRIPTION - 1].rsplit(" ", 1)[0].rstrip(" ,.;:·") + "…"
+
+
+def _source_dates(scheme: Scheme) -> list[dict]:
+    """Each official source with the date it was checked: the newest verified_on of the rules quoting it,
+    else the date the whole scheme was checked."""
+    quoted: dict[str, object] = {}
+    for v in scheme.who:
+        for c in v.conditions:
+            if c.source_url not in quoted or c.verified_on > quoted[c.source_url]:
+                quoted[c.source_url] = c.verified_on
+    return [{"url": url, "host": urlparse(url).hostname, "date": str(quoted.get(url, scheme.catalog_verified_on))}
+            for url in scheme.sources]
+
+
+@router.get("/schemes/{scheme_id}", response_class=HTMLResponse)
+async def scheme_page(request: Request, scheme_id: str, lang: str = "en"):
+    scheme = get_scheme(scheme_id)
+    if scheme is None or scheme.status != "active":
+        return _render(request, "scheme.html", lang, "/schemes", status_code=404, s=None)
+    t = get_texts(lang)
+    ta = t["html_lang"] == "ta"
+    docs = scheme.documents_required
+    detail = {
+        "id": scheme.id, "mode": scheme.mode, "badge": _badge(scheme),
+        "name": scheme.name_ta if ta else scheme.name_en,
+        "department": scheme.department_ta if ta else scheme.department_en,
+        "who": who_can_apply(scheme, lang),
+        "benefits": _text(scheme.benefits_ta if ta else scheme.benefits_en),
+        "checkable": [d.doc for d in docs if d.use == "checkable"],
+        "bring": [d.doc for d in docs if d.use == "reminder_only"],
+        "docs_unconfirmed": scheme.documents_status == "needs_confirmation",
+        "docs_note": (scheme.documents_note_ta if ta else scheme.documents_note_en)
+        if scheme.documents_status == "needs_confirmation" else None,
+        "channel": scheme.how_to_apply.channel,
+        "portal_url": scheme.how_to_apply.portal_url,
+        "steps": how_to_apply_steps(scheme, lang),
+        "deadline": str(scheme.deadline.date) if scheme.deadline else None,
+        "notes": [n.text_ta if ta else n.text_en for n in scheme.notes],
+        "latest_update": {"url": scheme.latest_update.source_url, "as_of": scheme.latest_update.as_of,
+                          "title": scheme.latest_update.title_ta if ta else scheme.latest_update.title_en}
+        if scheme.latest_update else None,
+        "sources": _source_dates(scheme),
+    }
+    return _render(request, "scheme.html", lang, f"/schemes/{scheme.id}", s=detail,
+                   meta_description=meta_description(scheme, lang))
+
+
+# ---------- search engines (free: Google finds the scheme pages by itself) ----------
+
+def _site(request: Request) -> str:
+    """The site's address as the visitor used it (on Render, uvicorn trusts the proxy's https header)."""
+    return str(request.base_url)
+
+
+@router.get("/sitemap.xml")
+async def sitemap(request: Request) -> Response:
+    """Home, /schemes and every active scheme page, each in English and Tamil."""
+    site = _site(request)
+    pages = [("", None), ("schemes", None)] + [(f"schemes/{s.id}", s.catalog_verified_on) for s in all_schemes()
+                                                if s.status == "active"]
+    rows = []
+    for path, lastmod in pages:
+        for lang in ("en", "ta"):
+            row = f"  <url><loc>{xml_escape(f'{site}{path}?lang={lang}')}</loc>"
+            if lastmod:
+                row += f"<lastmod>{lastmod}</lastmod>"
+            rows.append(row + "</url>")
+    body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(rows) + "\n</urlset>\n")
+    return Response(body, media_type="application/xml")
+
+
+@router.get("/robots.txt", response_class=PlainTextResponse)
+async def robots(request: Request) -> str:
+    return f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {_site(request)}sitemap.xml\n"
 
 
 def _error(status: int, code: str, index: int | None = None) -> HTTPException:
@@ -154,7 +309,7 @@ class CheckDocument(BaseModel):
 class ReportAnswers(BaseModel):
     """The page's questions only. Gender, community and income are taken from the confirmed documents."""
     model_config = ConfigDict(extra="forbid")
-    course_level: Literal["class_11_12", "diploma", "ug", "pg"] | None = None
+    course_level: Literal["class_11_12", "iti", "diploma", "ug", "pg"] | None = None
     govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None
     college_type: Literal["government", "aided", "self_financing"] | None = None
     first_graduate: Literal["yes", "no"] | None = None
@@ -200,4 +355,103 @@ async def api_report(request: Request) -> dict:
     # Log only the scheme id, status and counts, never names, dates or other values.
     logger.info("report: scheme=%s status=%s score=%d fail=%d warn=%d confirm=%d", report["scheme"],
                 report["status"], report["score"], *(report["counts"][k] for k in ("fail", "warn", "confirm")))
+    return report
+
+
+# ---------- Milestone 4: "I don't know my scheme" (suitable schemes from the confirmed documents) ----------
+
+class SuitableAnswers(BaseModel):
+    """Only the finder's questions (app/schemes/finder.py QUESTIONS). Gender, community and income come from
+    the confirmed documents, never from here."""
+    model_config = ConfigDict(extra="forbid")
+    course_level: Literal["class_11_12", "iti", "diploma", "ug", "pg"] | None = None
+    govt_school_6_12: Literal["government", "rte_then_government", "aided", "no"] | None = None
+    college_type: Literal["government", "aided", "self_financing"] | None = None
+    ug_course: Literal["degree_3yr", "professional_4yr"] | None = None
+    seat_quota: Literal["government", "management"] | None = None
+    first_graduate: Literal["yes", "no"] | None = None
+    hostel_type: Literal["paid_college_hostel", "government_hostel", "day_scholar"] | None = None
+    medium_of_instruction: Literal["tamil", "english", "other"] | None = None
+    admitted_via_counselling: Literal["yes", "no"] | None = None
+    course_stream: Literal["engineering", "arts_science", "medical", "law", "other"] | None = None
+    christian_adi_dravidar: Literal["yes", "no"] | None = None
+
+
+class SuitableRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool
+    adult: bool
+    documents: list[CheckDocument] = Field(min_length=1, max_length=MAX_FILES)
+    answers: SuitableAnswers = Field(default_factory=SuitableAnswers)
+
+
+@router.post("/api/suitable", max_body_size=MAX_CHECK_BYTES)
+async def api_suitable(request: Request) -> dict:
+    """Confirmed details + answers -> the questions worth asking and the suitable schemes. Nothing is stored.
+
+    The answer holds scheme ids, counts, codes and static EN + TA texts only, never the user's values.
+    """
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
+        raise _error(413, "too_big")
+    try:
+        req = SuitableRequest.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):
+        raise _error(422, "bad_request")
+    if not (req.consent and req.adult):
+        raise _error(400, "consent_required")
+    documents = [d.model_dump() for d in req.documents]
+    profile = answers_from_documents(documents, req.answers.model_dump())
+    uploaded = {d["doc_type"] for d in documents}
+    del req, documents
+    result = find_schemes(profile, uploaded)
+    del profile  # drop the personal details as soon as we're done
+
+    # Log only counts, never answers, names or values.
+    logger.info("suitable: questions=%d likely=%d possible=%d not_eligible=%d", len(result["questions"]),
+                len(result["likely"]), len(result["possible"]), len(result["not_eligible"]))
+    return result
+
+
+# ---------- Milestone 4 Stage C: one report for the 1-3 schemes the student ticked ----------
+
+class CombinedRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool
+    adult: bool
+    schemes: list[Annotated[str, StringConstraints(max_length=60)]] = Field(min_length=1, max_length=MAX_SCHEMES)
+    documents: list[CheckDocument] = Field(min_length=1, max_length=MAX_FILES)
+    answers: SuitableAnswers = Field(default_factory=SuitableAnswers)
+    explain: bool = True
+
+
+@router.post("/api/report/combined", max_body_size=MAX_CHECK_BYTES)
+async def api_report_combined(request: Request) -> dict:
+    """Confirmed details + 1-3 schemes -> one report: document problems once, then a section per scheme.
+
+    Nothing is stored. The answer holds codes, static EN + TA texts, official links and numbers only; the page
+    adds the user's own values (and the "Type exactly this" box) locally. At most one Gemini call.
+    """
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_CHECK_BYTES:
+        raise _error(413, "too_big")
+    try:
+        req = CombinedRequest.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):
+        raise _error(422, "bad_request")
+    if not (req.consent and req.adult):
+        raise _error(400, "consent_required")
+    if len(set(req.schemes)) != len(req.schemes) or not all(known_scheme(s) for s in req.schemes):
+        raise _error(400, "unknown_scheme")  # also refuses browse_only schemes
+
+    documents = [d.model_dump() for d in req.documents]
+    scheme_ids, answers, want_explanation = req.schemes, req.answers.model_dump(), req.explain
+    del req
+    report = await run_combined(documents, scheme_ids, answers, want_explanation)
+    del documents, answers
+
+    # Log only ids, statuses and counts, never names, dates or other values.
+    logger.info("combined report: schemes=%s statuses=%s doc_fail=%d doc_warn=%d", ",".join(scheme_ids),
+                ",".join(s["status"] for s in report["schemes"]), report["documents"]["counts"]["fail"],
+                report["documents"]["counts"]["warn"])
     return report

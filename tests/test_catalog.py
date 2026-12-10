@@ -222,7 +222,7 @@ def test_checkable_documents_feed_the_document_check():
 def test_engine_gets_its_old_field_names():
     engine = to_engine(get_scheme("bc_mbc_dnc_postmatric"))
     conds = [c for v in engine["versions"] for c in v["conditions"]]
-    assert {c["field"] for c in conds} == {"community", "annual_income", None}
+    assert {c["field"] for c in conds} == {"community", "annual_income", "course_level", None}
     assert any("course_level" in (c.get("when") or {}) for c in conds)
     assert engine["versions"][0]["course_levels"] == ["class_11_12"]
 

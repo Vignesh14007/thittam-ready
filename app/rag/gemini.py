@@ -16,14 +16,14 @@ RETRY_WAIT_S = 65  # the free-tier limit is per minute
 
 
 async def embed(texts: list[str], api_key: str, model: str, task: str = "RETRIEVAL_DOCUMENT",
-                retries: int = 0) -> list[list[float]]:
+                retries: int = 0, timeout: float = TIMEOUT_S) -> list[list[float]]:
     """One vector (EMBED_DIM numbers) per text. task: RETRIEVAL_DOCUMENT for G.O. chunks, RETRIEVAL_QUERY for queries.
 
     retries: how often to wait and try again after a 429 (free-tier per-minute limit). Only the offline
     ingest uses this; the website never waits (it falls back to static text instead).
     """
     vectors: list[list[float]] = []
-    async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         for i in range(0, len(texts), BATCH):
             requests = [{"model": f"models/{model}", "content": {"parts": [{"text": t}]},
                          "taskType": task, "outputDimensionality": EMBED_DIM} for t in texts[i:i + BATCH]]

@@ -99,6 +99,27 @@ who:
     label_ta_source: translated
     student_levels: [class_11_12]
     conditions: &conditions
+      # ITI (college version only; the school version never has student_level iti). Named in both guidelines.
+      - code: course_level
+        field: student_level
+        when: {student_level: [iti], community: [SC]}
+        check: one_of
+        value: [iti]
+        source_url: https://tnadw.tn.gov.in/downloads/postmatric-guidelines-2021.pdf
+        source_quote: "general and vocational stream, ITI courses, 3 year diploma courses in Polytechnics"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+      - code: course_level
+        field: student_level
+        when: {student_level: [iti], community: [ST]}
+        check: one_of
+        value: [iti]
+        source_url: https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php
+        source_quote: "Vocational stream. ITI courses, 3 year Diploma courses in Polytechnics"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
       - code: community
         field: community
         when: {community: [ST]}
@@ -155,8 +176,8 @@ who:
         status: verified
 
   - id: college
-    label_en: "College (Diploma / UG / PG)"
-    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    label_en: "College (ITI / Diploma / UG / PG)"
+    label_ta: "கல்லூரி (ஐடிஐ / டிப்ளமா / இளநிலை / முதுநிலை)"
     label_ta_source: translated
-    student_levels: [diploma, ug, pg]
+    student_levels: [iti, diploma, ug, pg]
     conditions: *conditions

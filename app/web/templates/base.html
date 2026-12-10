@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t.title }}{% endblock %}</title>
+  {% if meta_description %}<meta name="description" content="{{ meta_description }}">{% endif %}
+  <!-- The same page in English and Tamil, for search engines (?lang= switches the language). -->
+  {% set base = request.base_url | string %}
+  <link rel="alternate" hreflang="en" href="{{ base }}{{ page[1:] }}?{{ toggle_query }}lang=en">
+  <link rel="alternate" hreflang="ta" href="{{ base }}{{ page[1:] }}?{{ toggle_query }}lang=ta">
+  <link rel="alternate" hreflang="x-default" href="{{ base }}{{ page[1:] }}?{{ toggle_query }}lang=en">
   <!-- Pre-built Tailwind CSS served by our own server (rebuild with scripts/build_css.sh) -->
   <link rel="stylesheet" href="/static/app.css?v={{ css_version }}">
   <link rel="icon" href="data:,">
@@ -12,7 +18,7 @@
   <header class="bg-white border-b border-slate-200">
     <div class="max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <a href="/?lang={{ t.html_lang }}" class="inline-flex min-h-12 items-center font-bold text-lg text-emerald-800">திட்டம் Ready</a>
-      <a href="{{ page }}?lang={{ t.other_lang }}" id="lang-toggle"
+      <a href="{{ page }}?{{ toggle_query }}lang={{ t.other_lang }}" id="lang-toggle"
          class="inline-flex min-h-12 items-center rounded-full border-2 border-emerald-700 px-4 font-medium text-emerald-800 hover:bg-emerald-50">
         {{ t.other_lang_label }}
       </a>

@@ -189,7 +189,10 @@ def test_privacy_page_says_where_data_is_processed(client, lang, where):
 def test_step2_lists_allowed_documents(client):
     html = client.get("/").text
     assert "community certificate" in html and "income certificate" in html
-    assert "passbook" not in html
+    # Bank details are never uploaded: the upload step never asks for a passbook. (The combined report may
+    # still REMIND "🎒 Bring this: Bank passbook", like the scheme pages.)
+    step2 = html.split('<section id="step2"')[1].split("</section>")[0]
+    assert "passbook" not in step2.lower()
 
 
 def test_page_has_retake_message(client):

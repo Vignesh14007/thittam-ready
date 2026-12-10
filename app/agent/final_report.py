@@ -6,6 +6,7 @@ EN/TA texts, official links and numbers: never a name, date or any value the use
 from datetime import date
 from itertools import combinations
 
+from app.agent.summary import summary_line
 from app.eligibility.engine import is_official_url
 from app.eligibility.messages import CONFIRM, condition_text
 from app.matching.report import add_texts
@@ -176,6 +177,7 @@ def build_report(rules: SchemeRules, scheme: dict, doc_items: list[dict], skippe
                    "confirm": len(to_confirm), "ok": len(ok)},
         "eligibility": {"result": eligibility["result"], "version": eligibility["version"]},
         "explanation": explanation,
+        "summary": summary_line([eligibility], doc_items),
         "deadline": official_deadline(scheme),
         "source_url": scheme_url,
     }

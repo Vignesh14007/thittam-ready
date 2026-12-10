@@ -188,7 +188,7 @@ def test_all_rule_files_load_with_school_and_college_versions():
     for s in (schemes()[sid] for sid in V1_SCHEMES):
         assert [v["id"] for v in s["versions"]] == ["school", "college"]
         levels = [lvl for v in s["versions"] for lvl in v["course_levels"]]
-        assert sorted(levels) == sorted(["class_11_12", "diploma", "ug", "pg"])  # each level in exactly one version
+        assert sorted(levels) == sorted(["class_11_12", "iti", "diploma", "ug", "pg"])  # each level in exactly one version
 
 
 def _norm(text: str) -> str:

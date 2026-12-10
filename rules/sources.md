@@ -151,9 +151,13 @@ answer depends on and "Confirm with your college scholarship cell or the officia
 7. **Tamizh Pudhalvan: RTE route, PG and transgender students.** No source mentions RTE (private 6–8, then
    Government) or a stand-alone PG course: both `needs_confirmation`. The 2026-27 policy note relaxes the rules
    for transgender students for "the schemes" (Pudhumai Penn and Tamil Pudhalvan): `needs_confirmation`.
-8. **Follow-up: Pudhumai Penn and ITI.** The official pages name ITI courses (and our drafting eval found it
-   every time), but `pudhumai_penn.yaml` covers only diploma / UG / PG, so an ITI student gets "no rule for this
-   course level". Not changed yet: decide and add `iti` to its college version later.
+8. **Closed (10 Dec 2026): ITI in Pudhumai Penn and the two Post-Matric schemes.** `iti` added to the college
+   version of all three, each `verified` with a typed official quote that names ITI: Pudhumai Penn (English page
+   "undergraduate degree, diploma and ITI courses", also on the Tamil page), BC/MBC/DNC (bcw.tn.gov.in "studying
+   ITI, Diploma in Polytechnics, ..."; income ≤ Rs.2.5 lakh as for diploma/PG; a self-financing Government-quota
+   ITI seat falls under column 5 "courses not covered"), SC (ADW guidelines 2021, Group 4 "ITI courses") and ST
+   (tntribalwelfare page, Group III "ITI courses"). A course level that is not in a scheme's rules stays
+   "not eligible" in the scheme finder.
 9. **Follow-up: First Graduate concession for Sri Lankan Tamil refugees.** The DTE page says the concession
    "has been extended to the eligible Sri Lankan Tamil refugee students" (and they may join some PG courses
    through counselling). Not modelled: we have no field for it.

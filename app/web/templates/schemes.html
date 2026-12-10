@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set b = t.browse %}
+{% block title %}{{ b.seo_list_title }}{% endblock %}
+{% block content %}
+<h1 class="{{ 'text-lg' if t.html_lang == 'ta' else 'text-xl' }} font-bold leading-snug text-slate-900 md:text-2xl lg:text-3xl">{{ b.page_title }}</h1>
+<p class="mt-1 max-w-prose text-base text-slate-700">{{ b.intro }}</p>
+
+<!-- Filters are a plain GET form: works without JavaScript, and the result URL can be shared. -->
+<form id="filters" method="get" action="/schemes" role="search"
+      class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 lg:p-5">
+  <input type="hidden" name="lang" value="{{ t.html_lang }}">
+  <label class="block text-base font-medium text-slate-800">{{ b.search_label }}
+    <input type="search" name="q" value="{{ chosen.q or '' }}" maxlength="60" placeholder="{{ b.search_placeholder }}"
+           class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+  </label>
+  <div class="mt-3 grid gap-3 sm:grid-cols-3">
+    {% for name, label, options, words in (("level", b.filter_level, levels, b.levels),
+                                           ("group", b.filter_group, groups, b.groups),
+                                           ("benefit", b.filter_benefit, benefit_types, b.benefit_types)) %}
+    <label class="block text-base font-medium text-slate-800">{{ label }}
+      <select name="{{ name }}" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <option value="">{{ b.any }}</option>
+        {% for value in options %}<option value="{{ value }}"{% if chosen[name] == value %} selected{% endif %}>{{ words[value] }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+  </div>
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <button type="submit" class="min-h-12 rounded-xl bg-emerald-700 px-5 font-medium text-white hover:bg-emerald-800">{{ b.apply }}</button>
+    {% if chosen %}<a href="/schemes?lang={{ t.html_lang }}" class="inline-flex min-h-12 items-center px-2 font-medium text-emerald-800 underline">{{ b.clear }}</a>{% endif %}
+  </div>
+</form>
+
+<p id="scheme-count" class="mt-5 mb-3 font-medium text-slate-700" aria-live="polite">
+  {{ b.count_one if cards | length == 1 else b.count.replace("{n}", cards | length | string) }}</p>
+
+{% if cards %}
+<ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+  {% for c in cards %}
+  <li class="scheme-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5" data-scheme="{{ c.id }}">
+    <h2 class="text-lg font-semibold leading-snug text-slate-900">{{ c.name }}</h2>
+    <p class="mt-2"><span class="mode-badge inline-block rounded-full border px-3 py-1 text-sm font-medium
+      {{ 'border-emerald-300 bg-emerald-50 text-emerald-900' if c.mode == 'browse_and_check' else 'border-sky-300 bg-sky-50 text-sky-900' }}">{{ b.mode_badge[c.badge] }}</span></p>
+    <p class="who-line mt-3 text-base text-slate-700">{{ c.who }}</p>
+    <p class="mt-2 text-sm font-semibold uppercase tracking-wide text-slate-600">{{ b.benefit_label }}</p>
+    <p class="line-clamp-4 text-base text-slate-800">{{ c.benefit }}</p>
+    <a href="/schemes/{{ c.id }}?lang={{ t.html_lang }}"
+       class="mt-auto pt-4 inline-flex min-h-12 items-center font-medium text-emerald-800 underline">{{ b.view_details }} →</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div id="no-match" class="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center">
+  <p class="font-semibold text-slate-900">{{ b.no_match }}</p>
+  <p class="mt-1 text-slate-700">{{ b.no_match_hint }}</p>
+  <a href="/schemes?lang={{ t.html_lang }}" class="mt-2 inline-flex min-h-12 items-center font-medium text-emerald-800 underline">{{ b.clear }}</a>
+</div>
+{% endif %}
+
+<script>
+  // Optional: apply a filter as soon as it is chosen. Without JavaScript the "Show schemes" button does it.
+  document.querySelectorAll("#filters select").forEach((el) => el.addEventListener("change", () => el.form.submit()));
+</script>
+{% endblock %}

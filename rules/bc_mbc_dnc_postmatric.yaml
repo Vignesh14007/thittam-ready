@@ -145,11 +145,22 @@ who:
           தமிழ் அல்லாத வழியில் படிப்பவர்களுக்கு மட்டுமே தேர்வுக் கட்டணம் திருப்பித் தரப்படும் (தமிழ் வழிக்கு ஏற்கெனவே கட்டணம் இல்லை).
         depends_ta_source: translated
   - id: college
-    label_en: "College (Diploma / UG / PG)"
-    label_ta: "கல்லூரி (டிப்ளமா / இளநிலை / முதுநிலை)"
+    label_en: "College (ITI / Diploma / UG / PG)"
+    label_ta: "கல்லூரி (ஐடிஐ / டிப்ளமா / இளநிலை / முதுநிலை)"
     label_ta_source: translated
-    student_levels: [diploma, ug, pg]
+    student_levels: [iti, diploma, ug, pg]
     conditions:
+      # ITI is named in the official text (the same sentence as the community rule).
+      - code: course_level
+        field: student_level
+        when: {student_level: [iti]}
+        check: one_of
+        value: [iti]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "scholarships are sanctioned to Backward Classes, Most Backward Classes and Denotified Communities students studying ITI, Diploma in Polytechnics, Post Graduate, Professional and Ph.D. courses."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
       - code: community
         field: community
         check: one_of
@@ -163,7 +174,7 @@ who:
       # table say "Not exceeding Rs.2.50 Lakh" (first graduate or not only changes WHICH benefit you get).
       - code: income
         field: annual_family_income
-        when: {college_type: [government, aided], student_level: [diploma, pg]}
+        when: {college_type: [government, aided], student_level: [iti, diploma, pg]}
         check: max
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8
@@ -273,10 +284,10 @@ who:
         source_type: typed
         verified_on: "2026-12-05"
         status: verified
-      # Column 5: "courses not covered in Col. (2,3,4)" (PG is in none of them), incl. Self Finance (Govt.Quota).
+      # Column 5: "courses not covered in Col. (2,3,4)" (PG and ITI are in none of them), incl. Self Finance (Govt.Quota).
       - code: income
         field: annual_family_income
-        when: {college_type: [self_financing], seat_quota: [government], student_level: [pg]}
+        when: {college_type: [self_financing], seat_quota: [government], student_level: [iti, pg]}
         check: max
         value: 250000
         source_url: https://bcw.tn.gov.in/sub_page/8

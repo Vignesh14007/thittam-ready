@@ -24,6 +24,9 @@ from app.rag.store import search
 logger = logging.getLogger(__name__)
 
 TOP_K = 4
+# The website never waits long for Gemini: the whole explanation (embedding + search + answer) must finish in
+# this many seconds, and each HTTP call has the same connect + read timeout. Slower -> the static text.
+EXPLAIN_TIMEOUT_S = 5
 MAX_ANSWER_CHARS = 2000  # per language; a longer answer is probably rambling -> static text
 
 
@@ -66,6 +69,26 @@ def build_prompt(facts: dict, chunks: list[dict]) -> str:
     )
 
 
+def _answer(raw: str, chunks: list[dict]) -> dict:
+    data = json.loads(raw)
+    en, ta = str(data["en"]).strip(), str(data["ta"]).strip()
+    if not en or not ta or len(en) > MAX_ANSWER_CHARS or len(ta) > MAX_ANSWER_CHARS:
+        raise ValueError("bad answer")
+    return {"en": en, "ta": ta, "source": "gemini",
+            "chunks": [{"source_url": c["source_url"], "title": c["title"]} for c in chunks]}
+
+
+async def _with_deadline(work, fallback) -> dict:
+    """Run the Gemini work with the EXPLAIN_TIMEOUT_S deadline; any error, 429, timeout or empty index ->
+    fallback(). Logs only the error type, never the text."""
+    try:
+        answer = await asyncio.wait_for(work, EXPLAIN_TIMEOUT_S)
+    except (httpx.HTTPError, SQLAlchemyError, ValueError, KeyError, IndexError, TypeError, TimeoutError) as e:
+        logger.warning("explain: using static text (%s)", type(e).__name__)
+        return fallback()
+    return answer or fallback()
+
+
 def _static(scheme: dict, result: dict) -> dict:
     return {"en": static_explanation(result, "en"), "ta": static_explanation(result, "ta"),
             "source": "static", "chunks": []}
@@ -80,21 +103,58 @@ async def explain(scheme: dict, result: dict, settings: Settings | None = None,
     if session_factory is None:
         from app.db.session import SessionLocal
         session_factory = SessionLocal
-    try:
+
+    async def ask() -> dict | None:
         [query_vec] = await gemini.embed([search_query(scheme, result)], settings.gemini_api_key,
-                                         settings.gemini_embed_model, task="RETRIEVAL_QUERY")
+                                         settings.gemini_embed_model, task="RETRIEVAL_QUERY",
+                                         timeout=EXPLAIN_TIMEOUT_S)
         chunks = await asyncio.to_thread(search, session_factory, scheme["id"], query_vec, TOP_K)
         if not chunks:  # index not built yet: nothing official to ground the answer in
-            return _static(scheme, result)
+            return None
         raw = await gemini.generate_json(build_prompt(anonymous_facts(scheme, result), chunks),
-                                         settings.gemini_api_key, settings.gemini_model)
-        data = json.loads(raw)
-        en, ta = str(data["en"]).strip(), str(data["ta"]).strip()
-        if not en or not ta or len(en) > MAX_ANSWER_CHARS or len(ta) > MAX_ANSWER_CHARS:
-            raise ValueError("bad answer")
-    except (httpx.HTTPError, SQLAlchemyError, ValueError, KeyError, IndexError, TypeError) as e:
-        # Includes 429 (free-tier limit). Log only the error type, never the text.
-        logger.warning("explain: using static text (%s)", type(e).__name__)
-        return _static(scheme, result)
-    return {"en": en, "ta": ta, "source": "gemini",
-            "chunks": [{"source_url": c["source_url"], "title": c["title"]} for c in chunks]}
+                                         settings.gemini_api_key, settings.gemini_model, timeout=EXPLAIN_TIMEOUT_S)
+        return _answer(raw, chunks)
+
+    return await _with_deadline(ask(), lambda: _static(scheme, result))
+
+
+# ---------- Milestone 4 Stage C: one explanation for a combined report (1-3 schemes) ----------
+TOP_K_EACH = 2  # official chunks per scheme, so 3 schemes still give a short prompt
+
+
+def _static_many(pairs: list[tuple[dict, dict]]) -> dict:
+    """Static text: each scheme's own static explanation under its name."""
+    out = {}
+    for lang in ("en", "ta"):
+        name = "name_ta" if lang == "ta" else "name_en"
+        out[lang] = "\n\n".join(f"{scheme.get(name, scheme['id'])}\n{static_explanation(result, lang)}"
+                                for scheme, result in pairs)
+    return {**out, "source": "static", "chunks": []}
+
+
+async def explain_many(pairs: list[tuple[dict, dict]], settings: Settings | None = None,
+                       session_factory: sessionmaker | None = None) -> dict:
+    """{en, ta, source, chunks} for several schemes with AT MOST ONE Gemini explanation call (one embedding
+    request for all search queries + one generate call). Gemini gets only anonymous_facts of each scheme and
+    public official text. Any error, 429 or empty index -> the static text."""
+    settings = settings or get_settings()
+    if not settings.gemini_api_key or not pairs:
+        return _static_many(pairs)
+    if session_factory is None:
+        from app.db.session import SessionLocal
+        session_factory = SessionLocal
+
+    async def ask() -> dict | None:
+        vectors = await gemini.embed([search_query(s, r) for s, r in pairs], settings.gemini_api_key,
+                                     settings.gemini_embed_model, task="RETRIEVAL_QUERY", timeout=EXPLAIN_TIMEOUT_S)
+        chunks = []
+        for (scheme, _), vec in zip(pairs, vectors):
+            chunks += await asyncio.to_thread(search, session_factory, scheme["id"], vec, TOP_K_EACH)
+        if not chunks:
+            return None
+        facts = {"schemes": [anonymous_facts(s, r) for s, r in pairs]}
+        raw = await gemini.generate_json(build_prompt(facts, chunks), settings.gemini_api_key, settings.gemini_model,
+                                         timeout=EXPLAIN_TIMEOUT_S)
+        return _answer(raw, chunks)
+
+    return await _with_deadline(ask(), lambda: _static_many(pairs))

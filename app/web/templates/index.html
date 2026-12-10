@@ -8,6 +8,17 @@
     {% for b in t.badges %}<li class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">{{ b }}</li>{% endfor %}
   </ul>
   <p class="mt-2 text-base text-slate-700">{{ t.footer_note }}</p>
+  <!-- Milestone 4: two ways in. Browsing needs no upload; checking starts at Step 1 below. -->
+  <div id="entry-points" class="mt-4 grid gap-3 sm:grid-cols-2">
+    <a href="/schemes?lang={{ t.html_lang }}" id="browse-link"
+       class="flex min-h-12 flex-col justify-center rounded-xl border-2 border-emerald-700 bg-white px-4 py-3 hover:bg-emerald-50">
+      <span class="font-semibold text-emerald-800">{{ t.browse.home_browse }}</span>
+      <span class="text-sm text-slate-700">{{ t.browse.home_browse_hint }}</span></a>
+    <a href="#step1" id="check-link"
+       class="flex min-h-12 flex-col justify-center rounded-xl bg-emerald-700 px-4 py-3 hover:bg-emerald-800">
+      <span class="font-semibold text-white">{{ t.browse.home_check }}</span>
+      <span class="text-sm text-emerald-50">{{ t.browse.home_check_hint }}</span></a>
+  </div>
  </div>
  <div class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-4 lg:block">
   <h2 class="font-semibold text-slate-900">{{ t.how_title }}</h2>
@@ -63,12 +74,15 @@
   <p class="text-base text-slate-600 mb-4 max-w-prose">{{ t.step2_hint }}</p>
   <!-- The scheme decides which documents are needed, so it is asked first. -->
   <label class="block text-base font-medium text-slate-800 mb-4">{{ t.scheme_label }}
-    <select id="scheme" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+    <!-- Only schemes with a document check. "I don't know my scheme" comes first and is the default. -->
+    <select id="scheme" aria-describedby="scheme-hint" class="mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+      <option value="any">{{ t.finder.dont_know }}</option>
       {% for s in schemes %}<option value="{{ s.id }}">{{ s.name_ta if t.html_lang == "ta" else s.name_en }}</option>{% endfor %}
     </select>
+    <span id="scheme-hint" class="mt-1 block text-sm font-normal text-slate-600">{{ t.finder.dont_know_hint }}</span>
   </label>
   <!-- Checklist: ✅ added / ⬜ not yet, from the doc_type the server detected. -->
-  <h3 class="text-base font-semibold text-slate-800 mb-1 lg:hidden">{{ t.checklist_title }}</h3>
+  <h3 class="checklist-heading text-base font-semibold text-slate-800 mb-1 lg:hidden">{{ t.checklist_title }}</h3>
   <ul id="checklist" class="doc-checklist lg:hidden mb-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
     {% for d in ("aadhaar", "community", "income", "marksheet") %}
     <li data-doc="{{ d }}" class="flex min-h-12 items-center gap-3 px-3 py-2">
@@ -103,6 +117,13 @@
   <h2 class="font-semibold text-emerald-800 mb-2">{{ t.step3 }}</h2>
   <p id="details-placeholder" class="rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-600">{{ t.details_placeholder }}</p>
   <div id="cards" class="space-y-3"></div>
+  <!-- Milestone 4: "I don't know my scheme". The server picks the questions that change a result (max 5,
+       course level first); the page draws them. Answers stay in this page and go only with the request. -->
+  <div id="finder-box" class="mt-6 border-t border-slate-200 pt-4" hidden>
+    <h3 class="font-semibold text-slate-800">{{ t.finder.questions_title }}</h3>
+    <p class="text-sm text-slate-600 mb-3">{{ t.finder.questions_note }}</p>
+    <div id="finder-questions" class="lg:grid lg:grid-cols-2 lg:gap-x-4"></div>
+  </div>
   <!-- Phase 4: eligibility. Questions that are not in the documents; gender, community and
        income come from the confirmed forms above. Shown once there is a document to check. -->
   <div id="questions-box" class="mt-6 border-t border-slate-200 pt-4 lg:grid lg:grid-cols-2 lg:gap-x-4" hidden>
@@ -181,7 +202,7 @@
       </ol>
     </nav>
     <div id="side-docs" class="mt-5 border-t border-slate-200 pt-4">
-      <h3 class="mb-1 text-base font-semibold text-slate-800">{{ t.checklist_title }}</h3>
+      <h3 class="checklist-heading mb-1 text-base font-semibold text-slate-800">{{ t.checklist_title }}</h3>
       <ul class="doc-checklist mb-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
       {% for d in ("aadhaar", "community", "income", "marksheet") %}
       <li data-doc="{{ d }}" class="flex min-h-12 items-center gap-3 px-3 py-2">
@@ -230,6 +251,9 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
   .print-only { display: none; }
+  .scheme-summary { list-style: none; }
+  .scheme-summary::-webkit-details-marker { display: none; }
+  details[open] > .scheme-summary .scheme-chevron { transform: rotate(180deg); }
   @media print {
     @page { size: A4; margin: 14mm; }
     .no-print, header, footer, dialog { display: none !important; }
@@ -239,6 +263,13 @@
     main { max-width: none !important; padding: 0 !important; }
     section { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
     .avoid-break { break-inside: avoid; }
+    /* Folded scheme sections print in full (the beforeprint handler also opens them). */
+    details.combined-scheme { border: 0 !important; padding: 0 !important; margin: 1.5rem 0 0 0 !important; }
+    details.combined-scheme > summary { display: none !important; }
+    details.combined-scheme::details-content { content-visibility: visible !important; display: block !important; }
+    details.combined-scheme > .scheme-body { display: block !important; }
+    .explain-text { display: block !important; -webkit-line-clamp: unset !important; line-clamp: none !important;
+                    overflow: visible !important; }
     #report a { min-height: 0 !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
@@ -273,12 +304,26 @@
     "footer_note": t.footer_note, "score_heading": t.score_heading, "score_how": t.score_how,
     "status_meaning": t.status_meaning, "status_chip": t.status_chip, "printed_on": t.printed_on,
     "sources_title": t.sources_title, "new_tab": t.new_tab, "explanation_title": t.explanation_title,
+    "read_more": t.read_more, "show_less": t.show_less,
     "print_btn": t.print_btn, "photos_added_short": t.photos_added_short,
+    "finder": t.finder, "view_details": t.browse.view_details, "checklist_title": t.checklist_title,
+    "combined": t.combined, "channels": t.browse.channels, "portal": t.browse.portal, "doc_names": t.browse.doc_names,
+  } | tojson }};
+  // The finder's question texts (already in texts.py): field -> [question, {value: answer}].
+  const QTEXT = {{ {
+    "course_level": [t.course_label, t.course_levels], "govt_school_6_12": [t.school_label, t.school_options],
+    "college_type": [t.college_type_label, t.college_types], "ug_course": [t.ug_course_label, t.ug_courses],
+    "seat_quota": [t.seat_quota_label, t.seat_quotas], "first_graduate": [t.first_grad_label, t.yes_no],
+    "hostel_type": [t.hostel_type_label, t.hostel_types], "medium_of_instruction": [t.medium_label, t.mediums],
+    "admitted_via_counselling": [t.counselling_label, t.yes_no],
+    "course_stream": [t.course_stream_label, t.course_streams],
+    "christian_adi_dravidar": [t.christian_ad_label, t.yes_no],
   } | tojson }};
   const LANG = {{ t.html_lang | tojson }};
   // Documents each scheme needs (rules/*.yaml), for the checklist in Step 2.
-  const REQUIRED = { {% for s in schemes %}{{ s.id | tojson }}: {{ s.required_documents | list | tojson }}, {% endfor %} };
   const DOC_ORDER = ["aadhaar", "community", "income", "marksheet"];
+  // "any" = I don't know my scheme: the general list (every document we can read).
+  const REQUIRED = { "any": DOC_ORDER, {% for s in schemes %}{{ s.id | tojson }}: {{ s.required_documents | list | tojson }}, {% endfor %} };
   const LOW_CONFIDENCE = 0.6;  // fields below this get a "Please check" mark
   const MAX_FILES = 5;
   const agree = document.getElementById("agree");
@@ -298,6 +343,9 @@
   let current = [];  // every photo added so far (results of /api/extract), kept until the user removes it
   let uploading = false;
   let reportShown = false;
+  let finderShown = false;  // "Your suitable schemes" is on screen (I don't know my scheme)
+  let finderReady = false;  // the course level is answered, so the list is shown
+  let ticked = [];          // up to 3 scheme ids ticked for the combined report (this page only)
 
   function update() {
     const ok = agree.checked && adult.checked;
@@ -348,7 +396,7 @@
     const docs = usableDocs();
     if (!docs.length) return 2;
     if (docs.some((r) => !r.confirmed)) return 3;
-    return reportShown ? 4 : 3;
+    return reportShown || finderShown ? 4 : 3;
   }
 
   function renderStepper() {
@@ -372,6 +420,9 @@
 
   function renderChecklist() {
     const required = REQUIRED[scheme.value] || [];
+    // "I don't know my scheme": there is no one scheme yet, so the list is simply what to add.
+    const heading = scheme.value === "any" ? T.finder.docs_to_add : T.checklist_title;
+    document.querySelectorAll(".checklist-heading").forEach((el) => { el.textContent = heading; });
     const have = new Set(current.map((r) => r.doc_type));
     document.querySelectorAll(".doc-checklist li").forEach((li) => {
       const d = li.dataset.doc;
@@ -404,6 +455,10 @@
     else if (uploading) [label, nextAction] = [T.bar_reading, null];
     else if (unconfirmed) [label, nextAction] = [T.bar_check.replace("{doc}", docName(unconfirmed.doc_type)), "check"];
     else if (reportShown) [label, nextAction] = [T.print_btn, "print"];
+    else if (scheme.value === "any" && usableDocs().length)
+      [label, nextAction] = !finderReady ? [T.finder.bar_questions, "questions"]
+        : ticked.length ? [T.finder.make_report.replace("{n}", ticked.length), "combined"]
+        : [T.finder.bar_tick, "report"];
     else if (current.length >= MAX_FILES) [label, nextAction] = [T.bar_remove, "cards"];
     else if (missing.length) [label, nextAction] = [T.bar_add.replace("{doc}", docName(missing[0])), "add"];
     else [label, nextAction] = [T.bar_add_more, "add"];
@@ -428,7 +483,14 @@
       if (first) first.focus({ preventScroll: true });
     }
     else if (nextAction === "cards") scrollToEl(document.getElementById("step3"));
-    else if (nextAction === "print") window.print();
+    else if (nextAction === "print") { openAllForPrint(); window.print(); }
+    else if (nextAction === "questions") {
+      scrollToEl(finderBox);
+      const q = finderBox.querySelector("select");
+      if (q) q.focus({ preventScroll: true });
+    }
+    else if (nextAction === "report") scrollToEl(step4);
+    else if (nextAction === "combined") makeCombined();
   }
   nextBtn.addEventListener("click", doNext);
   sideNextBtn.addEventListener("click", doNext);
@@ -699,6 +761,7 @@
 
   function setReport(...nodes) {
     reportShown = false;
+    finderShown = false;
     parts = null;
     placeReport();
     report.replaceChildren(...nodes);
@@ -707,10 +770,14 @@
 
   function maybeCheck() {
     const docs = usableDocs();
-    questionsBox.hidden = !docs.length;
+    const finder = scheme.value === "any";
+    const confirmed = docs.length && !docs.some((r) => !r.confirmed);
+    questionsBox.hidden = finder || !docs.length;
+    finderBox.hidden = !(finder && confirmed);
     saveBox.hidden = true;
     if (!docs.length) setReport();
-    else if (docs.some((r) => !r.confirmed)) setReport(para("✏️ " + T.confirm_all, "rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-700"));
+    else if (!confirmed) setReport(para("✏️ " + T.confirm_all, "rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-700"));
+    else if (finder) runFinder(docs);
     else runReport(docs);
     update();
   }
@@ -761,6 +828,538 @@
     } finally {
       update();
     }
+  }
+
+
+  // ---------- Milestone 4: "I don't know my scheme" ----------
+  // POST /api/suitable with the confirmed details + the answers given so far. The server answers with the
+  // questions worth asking (max 5) and the schemes in three groups, as ids, counts and static texts only.
+  const finderBox = document.getElementById("finder-box");
+  const finderQuestions = document.getElementById("finder-questions");
+  let finderAnswers = {};  // in this page only; sent with each request, never stored
+  let finderShownFields = "";
+  let finderRun = 0;
+
+  function questionSelect(field) {
+    const [label, options] = QTEXT[field];
+    const wrap = document.createElement("label");
+    wrap.className = "block text-base font-medium text-slate-800 mb-3";
+    wrap.textContent = label;
+    const sel = document.createElement("select");
+    sel.dataset.field = field;
+    sel.className = "mt-1 w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base";
+    sel.append(new Option(T.choose, ""));
+    for (const [value, text] of Object.entries(options)) sel.append(new Option(text, value));
+    sel.value = finderAnswers[field] || "";
+    sel.addEventListener("change", () => {
+      finderAnswers[field] = sel.value || null;
+      runFinder(usableDocs());
+    });
+    wrap.append(sel);
+    return wrap;
+  }
+
+  function renderFinderQuestions(fields) {
+    // Only answers to the questions on screen are kept (and sent next time).
+    finderAnswers = Object.fromEntries(Object.entries(finderAnswers).filter(([k, v]) => fields.includes(k) && v));
+    if (fields.join() === finderShownFields) return;  // same questions: keep them (and the keyboard focus)
+    finderShownFields = fields.join();
+    finderQuestions.replaceChildren(...fields.filter((f) => QTEXT[f]).map(questionSelect));
+  }
+
+  async function runFinder(docs) {
+    const run = ++finderRun;
+    const body = {
+      consent: agree.checked, adult: adult.checked,
+      documents: docs.map((r) => ({ doc_type: r.doc_type, fields: r.confirmed })),
+      answers: finderAnswers,
+    };
+    if (!finderShown) setReport(loadingLine(T.finder.finding));
+    try {
+      const res = await fetch("/api/suitable", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (run !== finderRun) return;
+      if (!res.ok) return setReport(errorBox(T[(data.detail || {}).code] || T.generic));
+      renderFinderQuestions(data.questions);
+      showSuitable(data);
+    } catch (e) {
+      if (run === finderRun) setReport(errorBox(T.generic));
+    } finally {
+      update();
+    }
+  }
+
+  function suitableCard(item, group) {
+    const card = document.createElement("li");
+    card.className = "suitable-card rounded-xl border p-4 " +
+      (group === "likely" ? "border-emerald-300 bg-emerald-50" : group === "possible" ? "border-slate-300 bg-white"
+        : "border-slate-200 bg-slate-50");
+    card.dataset.scheme = item.id;
+    card.append(para(item.name[LANG], "font-semibold text-slate-900"));
+    if (group !== "not_eligible") {
+      const met = item.met === 1 ? T.finder.met_one : T.finder.met.replace("{n}", item.met);
+      const counts = item.to_confirm ? met + " · " + T.finder.to_confirm.replace("{n}", item.to_confirm) : met;
+      card.append(para(counts, "mt-1 text-sm text-slate-700"));
+      if (item.missing_docs.length)
+        card.append(para(T.finder.missing_docs.replace("{docs}", item.missing_docs.map(docName).join(", ")),
+                         "mt-1 text-sm font-medium text-amber-900"));
+    } else {
+      for (const r of item.reasons) card.append(para(T.finder.reason + ": " + r.text[LANG], "mt-1 text-sm text-slate-700"));
+    }
+    const actions = document.createElement("div");
+    actions.className = "mt-2 flex flex-wrap items-center gap-x-4 gap-y-1";
+    const link = document.createElement("a");
+    link.href = "/schemes/" + encodeURIComponent(item.id) + "?lang=" + LANG;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = T.view_details + " ↗";
+    link.className = "inline-flex min-h-12 items-center font-medium text-emerald-800 underline";
+    actions.append(link);
+    if (group !== "not_eligible") {  // tick 1-3 schemes for one combined report
+      const tick = document.createElement("label");
+      tick.className = "flex min-h-12 cursor-pointer items-center gap-3 font-medium text-slate-900";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "scheme-tick h-6 w-6 shrink-0 accent-emerald-700";
+      box.value = item.id;
+      box.checked = ticked.includes(item.id);
+      box.addEventListener("change", () => onTick(box));
+      tick.append(box, document.createTextNode(T.finder.tick));
+      card.append(tick);
+    }
+    card.append(actions);
+    return card;
+  }
+
+  function suitableGroup(title, hint, items, group) {
+    const box = document.createElement("div");
+    box.className = "mt-4";
+    box.append(para(title, "font-semibold text-slate-900"), para(hint, "text-sm text-slate-600"));
+    const list = document.createElement("ul");
+    list.className = "mt-2 space-y-3";
+    list.append(...items.map((it) => suitableCard(it, group)));
+    box.append(list);
+    return box;
+  }
+
+  function showSuitable(data) {
+    finderReady = data.ready;
+    if (!data.ready) {
+      setReport(para("✏️ " + T.finder.answer_first, "rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-slate-700"));
+      return;
+    }
+    const nodes = [para(T.finder.results_title, "text-lg font-semibold text-slate-900"),
+                   para(T.finder.results_note, "text-sm text-slate-600")];
+    if (data.likely.length) nodes.push(suitableGroup(T.finder.likely, T.finder.likely_hint, data.likely, "likely"));
+    if (data.possible.length) nodes.push(suitableGroup(T.finder.possible, T.finder.possible_hint, data.possible, "possible"));
+    if (!data.likely.length && !data.possible.length)
+      nodes.push(para(T.finder.none_suitable, "mt-4 rounded-xl border border-slate-300 bg-slate-50 p-4"));
+    else {
+      const offered = data.likely.concat(data.possible).map((x) => x.id);
+      ticked = ticked.filter((id) => offered.includes(id));  // a scheme that left the list can't stay ticked
+      nodes.splice(2, 0, para(T.finder.tick_hint, "mt-2 text-base font-medium text-slate-800"));
+      const make = document.createElement("button");
+      make.type = "button";
+      make.id = "make-report";
+      make.className = "mt-4 min-h-12 w-full rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-60";
+      make.addEventListener("click", makeCombined);
+      nodes.push(make, para("", "max-msg mt-1 text-sm font-medium text-amber-900"));
+    }
+    if (data.not_eligible.length) {  // hidden until asked for
+      const more = document.createElement("details");
+      more.id = "not-eligible";
+      more.className = "mt-5";
+      const sum = document.createElement("summary");
+      sum.className = "min-h-12 cursor-pointer py-3 font-medium text-emerald-800 underline";
+      sum.textContent = T.finder.show_not_eligible.replace("{n}", data.not_eligible.length);
+      const list = document.createElement("ul");
+      list.className = "space-y-3";
+      list.append(...data.not_eligible.map((it) => suitableCard(it, "not_eligible")));
+      more.append(sum, list);
+      nodes.push(more);
+    }
+    lastFinder = data;
+    setReport(...nodes);
+    finderShown = true;
+    renderTicks();
+  }
+
+  let lastFinder = null;  // the last suitable-schemes answer, to go back from the combined report
+  function renderTicks() {
+    const make = document.getElementById("make-report");
+    if (!make) return;
+    make.disabled = !ticked.length;
+    make.textContent = ticked.length ? T.finder.make_report.replace("{n}", ticked.length) : T.finder.make_report_none;
+    document.querySelectorAll(".scheme-tick").forEach((b) => { b.disabled = !b.checked && ticked.length >= 3; });
+    const msg = report.querySelector(".max-msg");
+    if (msg) msg.textContent = ticked.length >= 3 ? T.finder.max_three : "";
+    update();
+  }
+  function onTick(box) {
+    ticked = box.checked ? ticked.concat(box.value).slice(0, 3) : ticked.filter((id) => id !== box.value);
+    renderTicks();
+  }
+
+
+  // ---------- Milestone 4 Stage C: one report for the ticked schemes ----------
+  // POST /api/report/combined -> document problems ONCE, then one section per scheme. The server sends codes and
+  // static texts only; the user's own values (and the "Type exactly this" box) are added here in the browser.
+  let combinedRun = 0;
+  async function makeCombined() {
+    if (!ticked.length) return;
+    const docs = usableDocs();
+    const run = ++combinedRun;
+    setReport(loadingLine(T.combined.making));
+    scrollToEl(step4);
+    const body = {
+      consent: agree.checked, adult: adult.checked, schemes: ticked,
+      documents: docs.map((r) => ({ doc_type: r.doc_type, fields: r.confirmed })),
+      answers: finderAnswers,
+    };
+    try {
+      const res = await fetch("/api/report/combined", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (run !== combinedRun) return;
+      if (!res.ok) return setReport(errorBox(T[(data.detail || {}).code] || T.generic));
+      showCombined(data, docs);
+    } catch (e) {
+      if (run === combinedRun) setReport(errorBox(T.generic));
+    } finally {
+      update();
+    }
+  }
+
+  function heading(text, level, cls) {
+    const h = document.createElement(level);
+    h.textContent = text;
+    h.className = cls;
+    return h;
+  }
+  function bullets(lines, cls) {
+    const ul = document.createElement("ul");
+    ul.className = "space-y-1 " + (cls || "");
+    lines.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.append(li); });
+    return ul;
+  }
+  const docLabel = (d) => T.doc_names[d] || T.doc_types[d] || d;
+
+  // Aadhaar shows the date as DD/MM/YYYY; our form keeps YYYY-MM-DD.
+  function aadhaarDate(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : (v || "");
+  }
+
+  // "Type exactly this in the form": made here from the confirmed Aadhaar form. Never sent, never stored.
+  function typeExactlyBox(docs) {
+    const box = document.createElement("section");
+    box.id = "type-exactly";
+    box.className = "avoid-break mt-6 rounded-2xl border-2 border-sky-300 bg-sky-50 p-4";
+    box.append(heading("⌨️ " + T.combined.type_title, "h3", "text-lg font-bold text-slate-900"),
+               para(T.combined.type_hint, "mt-1 text-sm text-slate-700"));
+    const aadhaar = docs.find((r) => r.doc_type === "aadhaar");
+    if (!aadhaar) { box.append(para(T.combined.type_missing, "mt-2 font-medium")); return box; }
+    const dl = document.createElement("dl");
+    dl.className = "mt-3 grid gap-3 sm:grid-cols-2";
+    for (const [label, value] of [[T.combined.type_name, aadhaar.confirmed.name],
+                                  [T.combined.type_dob, aadhaarDate(aadhaar.confirmed.dob)]]) {
+      const wrap = document.createElement("div");
+      wrap.className = "rounded-xl border border-sky-200 bg-white p-3";
+      const dt = document.createElement("dt");
+      dt.className = "text-sm text-slate-700";
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.className = "type-value mt-1 select-all break-all font-mono text-xl font-bold tracking-wide text-slate-900";
+      dd.textContent = value || "—";
+      wrap.append(dt, dd);
+      dl.append(wrap);
+    }
+    box.append(dl);
+    return box;
+  }
+
+  const STATUS_ICON = { ready: "✅", to_confirm: "❔", check_needed: "⚠️", fix_needed: "❌", not_eligible: "⛔" };
+
+  function todoText(n) {
+    return n === 0 ? T.combined.todo_none : n === 1 ? T.combined.todo_one : T.combined.todo_n.replace("{n}", n);
+  }
+
+  // One line while folded: status icon · scheme name · score · "N things to do". Starts closed (short on phones).
+  function schemeSummary(sec) {
+    const sum = document.createElement("summary");
+    sum.className = "scheme-summary flex cursor-pointer items-start gap-2 rounded-xl p-1 text-slate-900 " +
+      "focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300";
+    sum.title = T.combined.tap_open;
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = STATUS_ICON[sec.status];
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = T.report_status[sec.status];
+    const line = document.createElement("span");
+    line.className = "summary-line min-w-0 flex-1 leading-snug";
+    const name = document.createElement("strong");
+    name.textContent = sec.scheme_name[LANG];
+    line.append(name, document.createTextNode(" · " + sec.score + "/100 · " + todoText(sec.steps.length)));
+    const chev = document.createElement("span");
+    chev.className = "scheme-chevron shrink-0 text-slate-600";
+    chev.setAttribute("aria-hidden", "true");
+    chev.textContent = "▾";
+    sum.append(icon, sr, line, chev);
+    return sum;
+  }
+
+  function schemeSection(sec, k, docs) {
+    const outer = document.createElement("details");
+    outer.className = "combined-scheme mt-4 rounded-2xl border-2 p-3 " + STATUS_STYLE[sec.status];
+    outer.dataset.scheme = sec.scheme;
+    outer.append(schemeSummary(sec));
+    const box = document.createElement("div");
+    box.className = "scheme-body mt-2";
+    outer.append(box);
+    const top = document.createElement("div");
+    top.className = "avoid-break";
+    top.append(heading((k + 1) + ". " + sec.scheme_name[LANG], "h3", "text-lg font-bold leading-snug text-slate-900"),
+               para(T.report_status[sec.status], "mt-1 font-semibold text-slate-900"),
+               para(T.score.replace("{n}", sec.score), "mt-1 text-2xl font-bold text-slate-900"));
+    box.append(top);
+    if (sec.not_eligible.length) {
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "alert");
+      banner.className = "avoid-break mt-3 rounded-xl border-2 border-red-500 bg-red-50 p-3";
+      banner.append(para("⛔ " + T.not_eligible_banner, "font-bold text-red-800"));
+      sec.not_eligible.forEach((r) => {
+        banner.append(para(T.not_eligible_reason + ": " + r.title[LANG], "mt-1 font-medium text-slate-900"));
+        if (r.source_quote) banner.append(para("“" + r.source_quote + "”", "mt-1 text-sm italic text-slate-800"));
+        banner.append(sourceLine(r.source_url));
+      });
+      box.append(banner);
+    }
+    // Eligibility + this scheme's own document steps (missing / expiry / to confirm)
+    box.append(heading(T.combined.eligibility_title, "h4", "mt-4 mb-2 font-semibold text-slate-900"));
+    if (sec.steps.length) box.append(stepList(sec.steps, docs));
+    else box.append(para("🎉 " + T.no_steps, "font-medium text-emerald-900"));
+    if (sec.ok.length) box.append(bullets(sec.ok.map((o) => "✅ " + o.title[LANG]), "mt-3 text-slate-800"));
+    // Documents for this scheme: checkable ones still missing + the ones to bring
+    const docBox = document.createElement("div");
+    docBox.className = "avoid-break mt-4";
+    docBox.append(heading(T.combined.scheme_docs_title, "h4", "mb-1 font-semibold text-slate-900"));
+    const lines = sec.documents.missing.length
+      ? sec.documents.missing.map((d) => T.combined.missing_doc.replace("{doc}", docLabel(d)))
+      : [T.combined.all_docs_added];
+    docBox.append(bullets(lines, "scheme-missing text-slate-800"));
+    if (sec.documents.bring.length) {
+      docBox.append(para(T.combined.bring, "mt-2 font-medium text-slate-900"),
+                    bullets(sec.documents.bring.map(docLabel), "scheme-bring list-disc pl-5 text-slate-800"));
+    }
+    box.append(docBox);
+    // How to apply + contact
+    const how = document.createElement("div");
+    how.className = "avoid-break mt-4";
+    how.append(heading(T.combined.how_title, "h4", "font-semibold text-slate-900"),
+               para(T.channels[sec.how_to_apply.channel], "text-slate-800"));
+    const ol = document.createElement("ol");
+    ol.className = "mt-1 list-decimal space-y-1 pl-6 text-slate-800";
+    sec.how_to_apply.steps[LANG].forEach((st) => {
+      const li = document.createElement("li");
+      if (st.label) { const b = document.createElement("strong"); b.textContent = st.label + " "; li.append(b); }
+      li.append(document.createTextNode(st.text));
+      ol.append(li);
+    });
+    how.append(ol);
+    if (sec.how_to_apply.portal_url) how.append(sourceLine(sec.how_to_apply.portal_url));
+    if (sec.source_url) how.append(sourceLine(sec.source_url));
+    box.append(how);
+    return outer;
+  }
+
+  // "What this means": first 2 lines + "Read more" / "Show less". Print always shows the full text (CSS).
+  let explainCount = 0;
+  function explanationBlock(ex, summary) {
+    const out = [para(T.explanation_title, "mt-6 mb-1 text-lg font-bold text-slate-900")];
+    // First line: the one-line summary, made by the server from the results (never by Gemini). Always shown.
+    if (summary) out.push(para(summary[LANG], "report-summary max-w-prose font-semibold text-slate-900"));
+    if (!ex) return out;
+    const text = para(LANG === "ta" ? ex.ta : ex.en,
+                      "explain-text mt-1 line-clamp-2 max-w-prose whitespace-pre-line text-slate-800");
+    text.id = "explain-text-" + (++explainCount);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "explain-toggle no-print mt-1 min-h-11 rounded-lg px-1 font-semibold text-emerald-800 underline " +
+      "focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300";
+    btn.textContent = T.read_more;
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", text.id);
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      text.classList.toggle("line-clamp-2", !open);
+      btn.setAttribute("aria-expanded", String(open));
+      btn.textContent = open ? T.show_less : T.read_more;
+    });
+    out.push(text, btn);
+    if (ex.source === "gemini") out.push(para(T.explained_by_ai, "text-sm text-slate-700"));
+    return out;
+  }
+
+  // Print / Save as PDF shows every scheme in full: open the folded sections, then put them back as they were.
+  let openedForPrint = [];
+  function openAllForPrint() {
+    document.querySelectorAll("details.combined-scheme:not([open])").forEach((d) => {
+      d.open = true;
+      openedForPrint.push(d);  // the print button and "beforeprint" may both call this: keep the first list
+    });
+  }
+  window.addEventListener("beforeprint", openAllForPrint);
+  window.addEventListener("afterprint", () => {
+    openedForPrint.forEach((d) => { d.open = false; });
+    openedForPrint = [];
+  });
+
+  function showCombined(data, docs) {
+    lastReport = null;
+    reportSources = [];
+    setReport();
+    placeholder.hidden = true;
+    const today = new Date().toLocaleDateString(LANG === "ta" ? "ta-IN" : "en-IN",
+                                                { day: "numeric", month: "long", year: "numeric" });
+    const printHead = document.createElement("div");
+    printHead.className = "print-only mb-4 border-b border-slate-300 pb-3";
+    printHead.append(para("திட்டம் Ready · " + T.combined.title, "text-xl font-bold text-slate-900"),
+                     para(T.printed_on.replace("{date}", today) + " · " + T.footer_note, "text-sm text-slate-700"));
+
+    // Summary card: every ticked scheme with its status and score
+    const n = data.schemes.length;
+    const card = document.createElement("div");
+    card.id = "combined-summary";
+    card.className = "avoid-break mb-5 rounded-2xl border-2 border-slate-300 bg-white p-5";
+    card.append(para(T.combined.title, "text-xl font-bold text-slate-900"),
+                para(n === 1 ? T.combined.for_one : T.combined.for_n.replace("{n}", n), "text-slate-700"));
+    const sumList = document.createElement("ul");
+    sumList.className = "mt-3 space-y-2";
+    data.schemes.forEach((sec) => {
+      const li = document.createElement("li");
+      li.className = "rounded-xl border-2 p-3 " + STATUS_STYLE[sec.status];
+      li.append(para(sec.scheme_name[LANG], "font-semibold text-slate-900"),
+                para(T.report_status[sec.status] + " · " + sec.score + "/100", "text-sm text-slate-800"));
+      sumList.append(li);
+    });
+    const how = document.createElement("details");
+    how.className = "no-print mt-2";
+    const summary = document.createElement("summary");
+    summary.className = "flex min-h-12 cursor-pointer items-center text-sm font-medium text-slate-800 underline";
+    summary.textContent = "ℹ️ " + T.score_how;
+    how.append(summary, para(T.score_note, "text-sm text-slate-800"));
+    card.append(sumList, how);
+
+    const main = [];
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "no-print mb-4 min-h-12 rounded-xl border-2 border-emerald-700 px-4 font-medium text-emerald-800";
+    back.textContent = T.combined.change;
+    back.addEventListener("click", () => { if (lastFinder) showSuitable(lastFinder); scrollToEl(step4); });
+    main.push(back);
+
+    // 1. Document problems, ONCE: Aadhaar masking for every photo, then mismatches / odd one out with fixes
+    const docSec = document.createElement("section");
+    docSec.id = "combined-documents";
+    docSec.append(heading("1. " + T.combined.docs_title, "h3", "text-lg font-bold text-slate-900"),
+                  para(T.combined.docs_hint, "mb-3 text-sm text-slate-700"));
+    const mask = current.map((r, k) => {
+      const name = T.combined.photo.replace("{i}", k + 1) + (r.doc_type ? " · " + docName(r.doc_type) : "");
+      if (r.needs_review) return "⚠️ " + name + ": " + T.review;
+      return "🔒 " + name + ": " + (r.count ? T.masked.replace("{n}", r.count) : T.none) + (r.qr_codes ? " · " + T.qr : "");
+    });
+    const privacy = document.createElement("div");
+    privacy.className = "avoid-break mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3";
+    privacy.append(para(T.combined.privacy_title, "font-semibold text-slate-900"), bullets(mask, "mt-1 text-sm text-slate-800"));
+    docSec.append(privacy);
+    if (data.documents.steps.length) docSec.append(stepList(data.documents.steps, docs));
+    else docSec.append(para("🎉 " + T.combined.no_doc_problems, "rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 font-medium text-emerald-900"));
+    if (data.documents.ok.length) docSec.append(bullets(data.documents.ok.map((o) => "✅ " + o.title[LANG]), "mt-3 text-slate-800"));
+    main.push(docSec);
+
+    // 2. One section per scheme
+    main.push(heading("2. " + T.combined.schemes_title, "h3", "mt-6 text-lg font-bold text-slate-900"));
+    data.schemes.forEach((sec, k) => main.push(schemeSection(sec, k, docs)));
+
+    // 3. Type exactly this + Before you apply (reminders only)
+    main.push(typeExactlyBox(docs));
+    const before = document.createElement("section");
+    before.id = "before-apply";
+    before.className = "avoid-break mt-6 rounded-2xl border border-slate-300 bg-white p-4";
+    before.append(heading("📋 " + T.combined.before_title, "h3", "text-lg font-bold text-slate-900"),
+                  para(T.combined.before_note, "text-sm text-slate-700"),
+                  bullets(T.combined.before_items.map((x) => "☐ " + x), "mt-2 text-slate-900"));
+    main.push(before);
+
+    // 4. One explanation for all schemes (Gemini, anonymous codes only; static text otherwise)
+    const ex = data.explanation;
+    if (ex || data.summary) main.push(...explanationBlock(ex, data.summary));
+
+    let src = null;
+    if (reportSources.length) {
+      src = document.createElement("div");
+      src.className = "avoid-break mt-5 border-t border-slate-200 pt-3";
+      const ul = document.createElement("ul");
+      ul.className = "list-disc pl-5 text-sm text-slate-700";
+      reportSources.forEach((u) => {
+        const li = document.createElement("li");
+        const link = sourceLine(u).querySelector("a");
+        link.classList.add("print:hidden");
+        const full = document.createElement("span");
+        full.className = "hidden break-all print:inline";
+        full.textContent = u;
+        li.append(link, full);
+        ul.append(li);
+      });
+      src.append(para(T.sources_title, "text-base font-semibold text-slate-900"), ul);
+    }
+    parts = { printHead, card, main, sources: src };
+    placeReport();
+    reportShown = true;
+    saveBox.hidden = false;
+    calendarBtn.hidden = true;  // one deadline per scheme: no single calendar entry (none is official yet anyway)
+  }
+
+  // Numbered fix-plan cards (both reports): ❌, then ⚠️, then "To confirm", each with an icon AND a word.
+  function stepList(steps, docs) {
+    const list = document.createElement("ol");
+    list.className = "space-y-3";
+    steps.forEach((s, k) => {
+      const li = document.createElement("li");
+      li.className = "avoid-break rounded-xl border-2 p-4 " + STEP_STYLE[s.priority];
+      const num = document.createElement("span");
+      num.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-white";
+      num.setAttribute("aria-hidden", "true");  // the <ol> already numbers the cards for screen readers
+      num.textContent = k + 1;
+      const top = document.createElement("div");  // [1] [❌ Fix] on one row, the text below at full width
+      top.className = "flex items-center gap-2";
+      const body = document.createElement("div");
+      body.className = "min-w-0";
+      const chip = document.createElement("span");
+      chip.className = "inline-block rounded-full border bg-white px-2 text-sm font-semibold " + CHIP_STYLE[s.priority];
+      chip.textContent = T.status_chip[s.priority];
+      top.append(num, chip);
+      body.append(para(s.title[LANG], "mt-2 font-semibold leading-snug text-slate-900"));
+      // The user's own values for this step (from the form in this page, never from the server).
+      const field = ITEM_FIELD[s.code.split("_")[0]];
+      if (s.kind === "document" && field) {
+        s.idx.forEach((i) => {
+          const value = (docs[i].confirmed || {})[field];
+          const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
+          body.append(para(label + ": " + (value || "—"), "text-slate-800"));
+        });
+      }
+      body.append(para("👉 " + s.fix[LANG], "mt-2 max-w-prose text-slate-900"),
+                  para(s.fix[OTHER_LANG], "mt-1 text-sm text-slate-700"));
+      if (s.source_url) body.append(sourceLine(s.source_url));
+      li.append(top, body);
+      list.append(li);
+    });
+    return list;
   }
 
   function showFinalReport(data, docs) {
@@ -820,40 +1419,7 @@
     //    Each card says its status with an icon AND a word, never by colour alone.
     main.push(para(T.fix_plan_title, "mb-3 text-lg font-bold text-slate-900"));
     if (!data.steps.length) main.push(para("🎉 " + T.no_steps, "rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 font-medium text-emerald-900"));
-    const list = document.createElement("ol");
-    list.className = "space-y-3";
-    data.steps.forEach((s, k) => {
-      const li = document.createElement("li");
-      li.className = "avoid-break rounded-xl border-2 p-4 " + STEP_STYLE[s.priority];
-      const num = document.createElement("span");
-      num.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-white";
-      num.setAttribute("aria-hidden", "true");  // the <ol> already numbers the cards for screen readers
-      num.textContent = k + 1;
-      const top = document.createElement("div");  // [1] [❌ Fix] on one row, the text below at full width
-      top.className = "flex items-center gap-2";
-      const body = document.createElement("div");
-      body.className = "min-w-0";
-      const chip = document.createElement("span");
-      chip.className = "inline-block rounded-full border bg-white px-2 text-sm font-semibold " + CHIP_STYLE[s.priority];
-      chip.textContent = T.status_chip[s.priority];
-      top.append(num, chip);
-      body.append(para(s.title[LANG], "mt-2 font-semibold leading-snug text-slate-900"));
-      // The user's own values for this step (from the form in this page, never from the server).
-      const field = ITEM_FIELD[s.code.split("_")[0]];
-      if (s.kind === "document" && field) {
-        s.idx.forEach((i) => {
-          const value = (docs[i].confirmed || {})[field];
-          const label = T.doc_types[docs[i].doc_type] || docs[i].doc_type;
-          body.append(para(label + ": " + (value || "—"), "text-slate-800"));
-        });
-      }
-      body.append(para("👉 " + s.fix[LANG], "mt-2 max-w-prose text-slate-900"),
-                  para(s.fix[OTHER_LANG], "mt-1 text-sm text-slate-700"));
-      if (s.source_url) body.append(sourceLine(s.source_url));
-      li.append(top, body);
-      list.append(li);
-    });
-    main.push(list);
+    main.push(stepList(data.steps, docs));
 
     // 4. What is already fine
     if (data.ok.length) {
@@ -873,11 +1439,7 @@
 
     // 5. Explanation (Gemini, from anonymous codes + official text; static text if Gemini is off or fails)
     const ex = data.explanation;
-    if (ex) {
-      main.push(para(T.explanation_title, "mt-6 mb-1 text-lg font-bold text-slate-900"),
-                    para(LANG === "ta" ? ex.ta : ex.en, "max-w-prose whitespace-pre-line text-slate-800"));
-      if (ex.source === "gemini") main.push(para(T.explained_by_ai, "text-sm text-slate-700"));
-    }
+    if (ex || data.summary) main.push(...explanationBlock(ex, data.summary));
     if (data.source_url) main.push(sourceLine(data.source_url));
 
     let src = null;
@@ -909,7 +1471,7 @@
 
   // ---------- Save without storage ----------
   // Print / Save as PDF: the browser's own print dialog ("Save as PDF" is one of its printers).
-  document.getElementById("print-btn").addEventListener("click", () => window.print());
+  document.getElementById("print-btn").addEventListener("click", () => { openAllForPrint(); window.print(); });
 
   // Calendar: an .ics file made here in the browser and downloaded; nothing goes to the server.
   function icsText(d) {
@@ -1020,6 +1582,9 @@
   agree.addEventListener("change", onConsentChange);
   adult.addEventListener("change", onConsentChange);
   inputs.forEach((el) => el.addEventListener("change", () => upload(el.files)));
+  // "Check my documents for this scheme" on a scheme page links here with ?scheme=<id>: pick it for the user.
+  const wanted = new URLSearchParams(location.search).get("scheme");
+  if (wanted && Array.from(scheme.options).some((o) => o.value === wanted)) scheme.value = wanted;
   update();
 </script>
 {% endblock %}
