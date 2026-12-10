@@ -1,0 +1,21 @@
+{
+  "_about": "Kept by hand. Items the daily discovery finds on the department list pages (scripts/watch_sources.py) that are already our schemes (catalog: key -> scheme id), or that are not schemes (ignore: key -> why). Keys are printed in each 'Possible new scheme' issue.",
+  "catalog": {
+    "https://bcw.tn.gov.in/sub_page/8#post-matric scholarship scheme (school students)": "bc_mbc_dnc_postmatric",
+    "https://bcw.tn.gov.in/sub_page/8#post-matric scholarship scheme (college students)": "bc_mbc_dnc_postmatric",
+    "https://bcw.tn.gov.in/sub_page/8#post matric scholarship for obc, ebc and dnt students (college students)": "bc_mbc_dnc_postmatric",
+    "https://bcw.tn.gov.in/sub_page/8#pre-matric scholarship for obc, ebc and dnt students": "pm_yasasvi_prematric",
+    "https://dte.tn.gov.in/schemes-engineering-students#first generation graduate tuition fee concession for all engineering college students": "first_graduate_fee_concession",
+    "https://dte.tn.gov.in/schemes-engineering-students#tuition fee concession to first generation graduate students of": "first_graduate_fee_concession"
+  },
+  "ignore": {
+    "https://bcw.tn.gov.in/sub_page/8#scholarship schemes": "the page title, not a scheme",
+    "https://bcw.tn.gov.in/sub_page/8#exam fees reimbursement": "a benefit inside the pre-/post-matric schemes, not a separate scheme",
+    "https://bcw.tn.gov.in/sub_page/8#pm-yasasvi scholarship schemes": "a group heading over the two PM-YASASVI schemes",
+    "https://bcw.tn.gov.in/sub_page/8#unified state scholarship portal (ussp)": "the application portal, not a scheme",
+    "https://dte.tn.gov.in/schemes-engineering-students#first generation graduate tuition fee concession currently applicable per annum": "the heading of the concession's fee table",
+    "https://dte.tn.gov.in/schemes-engineering-students#post matric scholarship scheme": "points to the departments' post-matric schemes (BC/MBC/DNC and SC/ST are in our catalog)",
+    "https://dte.tn.gov.in/schemes-polytechnic-students#post matric scholarship scheme": "points to the departments' post-matric schemes (BC/MBC/DNC and SC/ST are in our catalog)",
+    "https://tnsocialwelfare.tn.gov.in/en/specilisationschild-welfareawards/state-award-for-girl-child-empowerment": "an award, not a student scheme"
+  }
+}

@@ -19,6 +19,7 @@ from app.agent.graph import answers_from_documents, known_scheme, run_check, run
 from app.config import get_settings
 from app.matching.validity import default_rules
 from app.schemes.catalog import all_schemes, can_check, get_scheme, how_to_apply_steps
+from app.schemes.status import applications_closed, checked_date, discovered, under_review
 from app.schemes.finder import find_schemes
 from app.schemes.schema import BENEFIT_TYPES, CATEGORY_LEVELS, Scheme
 from app.schemes.who_text import who_can_apply, who_line
@@ -108,6 +109,9 @@ def browse(level: str = "", group: str = "", benefit: str = "", q: str = "") -> 
             and _matches(s, q)]
 
 
+MYSCHEME_URL = "https://www.myscheme.gov.in"  # the Government of India's official scheme search
+
+
 @router.get("/schemes", response_class=HTMLResponse)
 async def schemes_page(request: Request, lang: str = "en", level: str = "", group: str = "", benefit: str = "",
                        q: str = ""):
@@ -118,8 +122,12 @@ async def schemes_page(request: Request, lang: str = "en", level: str = "", grou
     t = get_texts(lang)
     ta = t["html_lang"] == "ta"
     cards = [{"id": s.id, "name": s.name_ta if ta else s.name_en, "mode": s.mode, "badge": _badge(s), "who": who_line(s, lang),
-              "benefit": " ".join(_text(s.benefits_ta if ta else s.benefits_en))}
+              "benefit": " ".join(_text(s.benefits_ta if ta else s.benefits_en)),
+              "under_review": under_review(s.id), "closed": applications_closed(s)}
              for s in browse(level, group, benefit, q)]
+    # Discovery tier: official links only, no rules, never in the finder or a report.
+    also = [{"name": d["name"], "url": d["url"], "department": d["department_ta" if ta else "department_en"]}
+            for d in discovered(all_schemes())]
     chosen = {k: v for k, v in (("level", level), ("group", group), ("benefit", benefit), ("q", q)) if v}
     checked = str(len(browse()))  # every active scheme in the catalog, whatever the filters
     b = t["browse"]
@@ -131,7 +139,7 @@ async def schemes_page(request: Request, lang: str = "en", level: str = "", grou
                    page_title=b["page_title"].replace("{n}", checked),
                    seo_title=b["seo_list_title"].replace("{n}", checked), request_mail=request_mail,
                    cards=cards, chosen=chosen, levels=CATEGORY_LEVELS, groups=BROWSE_GROUPS,
-                   benefit_types=BENEFIT_TYPES)
+                   benefit_types=BENEFIT_TYPES, also=also, myscheme_url=MYSCHEME_URL)
 
 
 MAX_DESCRIPTION = 160  # search engines show about this many characters
@@ -188,6 +196,9 @@ async def scheme_page(request: Request, scheme_id: str, lang: str = "en"):
                           "title": scheme.latest_update.title_ta if ta else scheme.latest_update.title_en}
         if scheme.latest_update else None,
         "sources": _source_dates(scheme),
+        "under_review": under_review(scheme.id),
+        "closed": applications_closed(scheme),
+        "checked": checked_date(scheme),
     }
     return _render(request, "scheme.html", lang, f"/schemes/{scheme.id}", s=detail,
                    meta_description=meta_description(scheme, lang))

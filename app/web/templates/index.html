@@ -305,6 +305,7 @@
     "status_meaning": t.status_meaning, "status_chip": t.status_chip, "printed_on": t.printed_on,
     "sources_title": t.sources_title, "new_tab": t.new_tab, "explanation_title": t.explanation_title,
     "read_more": t.read_more, "show_less": t.show_less,
+    "browse_under_review": t.browse.under_review, "browse_closed": t.browse.closed,
     "print_btn": t.print_btn, "photos_added_short": t.photos_added_short,
     "finder": t.finder, "view_details": t.browse.view_details, "checklist_title": t.checklist_title,
     "combined": t.combined, "channels": t.browse.channels, "portal": t.browse.portal, "doc_names": t.browse.doc_names,
@@ -898,6 +899,8 @@
         : "border-slate-200 bg-slate-50");
     card.dataset.scheme = item.id;
     card.append(para(item.name[LANG], "font-semibold text-slate-900"));
+    if (item.closed) card.append(para(T.browse_closed, "closed-badge mt-1 inline-block rounded-full border border-slate-400 bg-slate-100 px-3 py-0.5 text-sm font-semibold text-slate-800"));
+    if (item.under_review) card.append(para(T.browse_under_review, "under-review mt-2 rounded-lg border border-amber-400 bg-amber-50 p-2 text-sm font-medium text-amber-950"));
     if (group !== "not_eligible") {
       const met = item.met === 1 ? T.finder.met_one : T.finder.met.replace("{n}", item.met);
       const counts = item.to_confirm ? met + " · " + T.finder.to_confirm.replace("{n}", item.to_confirm) : met;

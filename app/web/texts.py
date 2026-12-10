@@ -438,6 +438,15 @@ TEXTS: dict[str, dict] = {
             "seo_list_title": "Tamil Nadu student schemes we've checked ({n}) | Thittam Ready",
             "seo_list_description": "{n} Tamil Nadu scholarships and schemes for students, checked against official "
                                     "government pages: who can apply, documents and how to apply. More are being added.",
+            # Milestone 5: the daily source watcher + discovery tier
+            "under_review": "⚠️ The official page changed recently. We're reviewing it.",
+            "closed": "Applications closed for this year",
+            "last_checked": "Last checked: {date}",
+            "verified_on": "Verified on: {date}",
+            "also_title": "🔗 Also on official sites (not checked by us)",
+            "also_note": "Read the official page for eligibility.",
+            "also_link": "Official page ↗",
+            "myscheme": "Find more schemes on myScheme (official) ↗",
         },
     },
     "ta": {
@@ -882,6 +891,14 @@ TEXTS: dict[str, dict] = {
             "seo_list_title": "நாங்கள் சரிபார்த்த தமிழ்நாடு மாணவர் திட்டங்கள் ({n}) | Thittam Ready",
             "seo_list_description": "அரசுப் பக்கங்களுடன் சரிபார்த்த {n} தமிழ்நாடு மாணவர் திட்டங்கள்: யார் விண்ணப்பிக்கலாம், "
                                     "ஆவணங்கள், எப்படி விண்ணப்பிப்பது. மேலும் சேர்க்கப்படுகின்றன.",
+            "under_review": "⚠️ அதிகாரப்பூர்வ பக்கம் சமீபத்தில் மாறியுள்ளது. நாங்கள் அதைச் சரிபார்த்து வருகிறோம்.",
+            "closed": "இந்த ஆண்டுக்கான விண்ணப்பம் முடிந்தது",
+            "last_checked": "கடைசியாகச் சரிபார்த்தது: {date}",
+            "verified_on": "விதிகள் சரிபார்க்கப்பட்ட தேதி: {date}",
+            "also_title": "🔗 அதிகாரப்பூர்வ தளங்களில் உள்ள மற்ற திட்டங்கள் (நாங்கள் சரிபார்க்கவில்லை)",
+            "also_note": "தகுதி விவரங்களுக்கு அதிகாரப்பூர்வ பக்கத்தைப் படியுங்கள்.",
+            "also_link": "அதிகாரப்பூர்வ பக்கம் ↗",
+            "myscheme": "myScheme தளத்தில் மேலும் திட்டங்களைக் காண்க (அதிகாரப்பூர்வம்) ↗",
         },
     },
 }

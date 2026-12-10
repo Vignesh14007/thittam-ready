@@ -324,7 +324,7 @@ def test_answer_has_only_codes_counts_and_static_texts(client):
     assert set(r) == {"questions", "ready", "likely", "possible", "not_eligible"}
     for g in ("likely", "possible", "not_eligible"):
         for x in r[g]:
-            assert set(x) == {"id", "name", "met", "to_confirm", "missing_docs", "reasons"}
+            assert set(x) == {"id", "name", "met", "to_confirm", "missing_docs", "reasons", "under_review", "closed"}
 
 
 def test_consent_and_validation(client):

@@ -17,6 +17,7 @@ from app.eligibility.messages import RESULTS, TITLES
 from app.schemes.catalog import all_schemes, checkable_documents, to_engine
 from app.schemes.profile_fields import PROFILE_FIELDS
 from app.schemes.schema import Scheme
+from app.schemes.status import applications_closed, under_review
 
 MAX_QUESTIONS = 5
 # The page's course levels (texts.py "course_levels"), the same codes as the rules' student levels.
@@ -110,7 +111,8 @@ def find_schemes(profile: dict, uploaded: set[str]) -> dict:
     """{questions, ready, likely, possible, not_eligible}. Codes, counts and static texts only.
 
     ready = the course level is answered (before that every scheme is "unknown", so no list is shown).
-    Ranking inside each group: fewest "to confirm" conditions, then fewest documents still to add, then name.
+    Ranking inside each group: closed for this year last; then fewest "to confirm" conditions, then fewest documents
+    still to add, then name.
     """
     schemes = checkable_schemes()
     engines = [to_engine(s) for s in schemes]
@@ -127,7 +129,11 @@ def find_schemes(profile: dict, uploaded: set[str]) -> dict:
             "to_confirm": sum(c["result"] == "unknown" for c in result["conditions"]),
             "missing_docs": missing,
             "reasons": _reasons(result) if _category(result) == "not_eligible" else [],
-            "_rank": (sum(c["result"] == "unknown" for c in result["conditions"]), len(missing), s.name_en),
+            # From the daily source watcher / the official deadline: shown on the card, never hidden.
+            "under_review": under_review(s.id),
+            "closed": applications_closed(s),
+            "_rank": (applications_closed(s), sum(c["result"] == "unknown" for c in result["conditions"]),
+                      len(missing), s.name_en),
         })
     for items in groups.values():
         items.sort(key=lambda x: x["_rank"])
