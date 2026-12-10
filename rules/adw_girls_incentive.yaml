@@ -1,0 +1,158 @@
+# Special Incentive Scheme for Girl Students (Adi Dravidar and Tribal Welfare Department), classes 3-8.
+# Drafted by scripts/draft_scheme.py (Gemini) on 10 Dec 2026, reviewed by V on 10 Dec 2026: all five AI rules
+# approved (gender with a better quote); the transgender rule was added by hand. Students are about 8-13 years old,
+# so browse_only. The official page gives no amount.
+id: adw_girls_incentive
+drafted_by: ai
+name_en: "Special Incentive Scheme for Girl Students (SC/ST, Classes 3–8)"
+name_ta: "பெண் கல்வி சிறப்பு ஊக்கத்தொகை"   # copied from the official Tamil paragraph
+name_ta_source: official
+department_en: "Adi Dravidar and Tribal Welfare Department"
+department_ta: "ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நலத்துறை"
+department_ta_source: translated
+level: school
+status: active
+mode: browse_only   # school-only scheme: users are under 18 (DPDP parental consent)
+catalog_verified_on: "2026-12-10"
+sources:
+  - https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+
+categories:
+  level: [school]
+  group: [girls, sc_st]
+  benefit_type: [scholarship]
+
+benefits_en:
+  - "An incentive every year (the official page doesn't state the amount)."
+  - "The incentive amount is deposited directly into the students' / parents' savings bank account."
+benefits_ta:
+  - "ஒவ்வொரு ஆண்டும் ஊக்கத்தொகை வழங்கப்படும் (அதிகாரப்பூர்வ பக்கத்தில் தொகை குறிப்பிடப்படவில்லை)."
+  - "ஊக்கத்தொகை மாணவியர் / அவர்தம் பெற்றோரின் சேமிப்பு வங்கிக் கணக்கில் நேரடியாக வரவு வைக்கப்படுகிறது."
+benefits_ta_source: [translated, official]
+benefits_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+    source_quote: "Annual incentive amount"
+    source_type: typed
+  - source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+    source_quote: "The incentive amount is deposited directly into the students' / parents' savings bank account."
+    source_type: typed
+
+# Matches the official list exactly (all reminder_only: browse_only scheme).
+documents_required:
+  - {doc: community, use: reminder_only}
+  - {doc: bonafide, use: reminder_only}
+  - {doc: bank_passbook, use: reminder_only}
+documents_status: verified
+documents_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+    source_quote: "Required Documents Community Certificate School bonafide certificate Bank account details"
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  portal_url: null   # the page names the "Postmatric Scholarship Portal" but gives no *.gov.in address
+  steps_en:
+    - "Apply online through the Postmatric Scholarship Portal."
+    - "District Adi Dravidar and Tribal Welfare Officer through the Headmaster of the School / Adi Dravidar Welfare Commissioner, Chennai-5 / Director, Tribal Welfare, Chennai-5."
+  steps_ta:
+    - "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை வலைதளத்தில் (Postmatric Scholarship Portal) இணையவழியாக விண்ணப்பிக்கவும்."
+    # Copied from tnadw: the official Tamil contact line.
+    - "பள்ளித் தலைமை ஆசிரியர் வழியாக மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர் / ஆதிதிராவிடர் நல ஆணையர், சென்னை-5 / பழங்குடியினர் நல இயக்குநர், சென்னை-5."
+  steps_ta_source: [translated, official]
+  step_labels: [null, contact]
+  sources:
+    - source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+      source_quote: "Apply online through the Postmatric Scholarship Portal."
+      source_type: typed
+    - source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+      source_quote: "District Adi Dravidar and Tribal Welfare Officer through the Headmaster of the School / Adi Dravidar Welfare Commissioner, Chennai-5 / Director, Tribal Welfare, Chennai-5."
+      source_type: typed
+
+# deadline: none found on any official page.
+
+who:
+  - id: school
+    label_en: "School (Class 3–8)"
+    label_ta: "பள்ளி (3–8 ஆம் வகுப்பு)"
+    label_ta_source: translated
+    student_levels: [class_1_5, class_6_8]   # class_number below narrows this to classes 3-8
+    conditions:
+      # C1 (AI draft, approved with a better quote): girls.
+      - code: gender
+        field: gender
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [female]
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "incentives are provided to girl students who are studying at Government / aided schools in III to VIII Standard."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # Transgender students are not mentioned: unknown, never "not eligible".
+      - code: gender
+        field: gender
+        when: {gender: [transgender]}
+        check: one_of
+        value: [transgender]
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "incentives are provided to girl students who are studying at Government / aided schools in III to VIII Standard."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: needs_confirmation
+        conflict: "The page says girl students only. Transgender students are not mentioned."
+        depends_en: >-
+          The official page names girl students only and doesn't mention transgender students. Please confirm
+          with your school headmaster or the district office.
+        depends_ta: >-
+          அதிகாரப்பூர்வ பக்கத்தில் மாணவிகள் மட்டுமே குறிப்பிடப்பட்டுள்ளனர்; திருநர் மாணவர்கள் பற்றி குறிப்பிடப்படவில்லை.
+          உங்கள் பள்ளித் தலைமை ஆசிரியரிடம் அல்லது மாவட்ட அலுவலகத்தில் உறுதி செய்யவும்.
+        depends_ta_source: translated
+
+      # C2 (AI draft, approved).
+      - code: class_number
+        field: class_number
+        check: one_of
+        value: [3, 4, 5, 6, 7, 8]
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "Girl child studying Class 3 to Class 8"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C3 (AI draft, approved). No Christian Adi Dravidar question: not in the source.
+      - code: community
+        field: community
+        check: one_of
+        value: [SC, ST]
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "Belongs to Adi Dravidar or Tribal community"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C4 (AI draft, approved): private = not eligible.
+      - code: school_type
+        field: school_type
+        check: one_of
+        value: [govt, aided]
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "Studying in a Government / aided school"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C5 (AI draft, approved).
+      - code: income
+        field: annual_family_income
+        check: no_limit
+        value: null
+        source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+        source_quote: "No income limit"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai

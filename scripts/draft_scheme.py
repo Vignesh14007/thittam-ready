@@ -52,7 +52,8 @@ TAMIL = re.compile(f"[{chr(0x0B80)}-{chr(0x0BFF)}]")
 CODES_SUFFIX = re.compile(r"\s*\([A-Z /]+\)$")  # "(SC / ST)" may follow an official Tamil name
 # Filled in by this tool, never by Gemini (so they are left out of the schema Gemini sees).
 FORCED_SCHEME_KEYS = ("id", "mode", "draft", "drafted_by", "status", "catalog_verified_on", "sources",
-                      "documents_status", "latest_update", "notes")  # latest_update + notes: a person adds them
+                      "documents_status", "latest_update", "notes",
+                      "documents_note_en", "documents_note_ta", "documents_note_ta_source")  # a person adds these
 FORCED_CONDITION_KEYS = ("status", "verified_on", "source_type", "drafted_by")
 
 
@@ -210,7 +211,8 @@ def force_fields(data: dict, scheme_id: str, sources: list[Source], today: dt.da
     ocr = {s.source_url for s in sources if is_ocr(s)}
     urls = list(dict.fromkeys(s.source_url for s in sources))
     data.pop("latest_update", None)
-    data.pop("notes", None)
+    for key in ("notes", "documents_note_en", "documents_note_ta", "documents_note_ta_source"):
+        data.pop(key, None)
     data.update(id=scheme_id, draft=True, drafted_by="ai", status="active", catalog_verified_on=str(today),
                 sources=urls, documents_status="needs_confirmation")
     for v in data.get("who") or []:

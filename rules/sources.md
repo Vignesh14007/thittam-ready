@@ -87,6 +87,24 @@ Drafted with `scripts/draft_scheme.py` (Gemini, `--about` Component I) on 10 Dec
 | `sc_prematric_9_10__tnadw_tn_gov_in_scholarships_prematric.txt` | https://tnadw.tn.gov.in/scholarships/prematric | typed | **Main page.** Components 1 + 2, rates table, eligibility, documents, contact (EN + TA) |
 | `sc_prematric_9_10__tnadw_…_prematric_guidelines_pdf.txt` | https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf | typed | Government of India guidelines **(2021-2022 to 2025-26)**, may be out of date. Used only for the 10% disability allowance (labelled "as per national guidelines") and two notes |
 
+## PM-YASASVI Pre-Matric for BC / MBC / DNC girls, classes 9–10 (`pm_yasasvi_prematric.yaml`)
+
+Drafted with `scripts/draft_scheme.py` (Gemini, `--about`) on 10 Dec 2026, reviewed by hand on 10 Dec 2026.
+School only, so `browse_only`. Same saved page as the BC/MBC/DNC Post-Matric scheme (fetched 5 Dec 2026).
+
+| Saved file | Source | Type | Notes |
+|---|---|---|---|
+| `bcw_scholarship_schemes.txt` | https://bcw.tn.gov.in/sub_page/8 | typed | **Main page.** Only two sentences on this scheme (who + amount, income). No document list and no way to apply: `channel: unconfirmed`, the page's general contact line is the only step |
+
+## Special Incentive Scheme for Girl Students, SC/ST, classes 3–8 (`adw_girls_incentive.yaml`)
+
+Drafted with `scripts/draft_scheme.py` (Gemini, `--about`) on 10 Dec 2026, reviewed by hand on 10 Dec 2026.
+School only, so `browse_only`. Document list `verified` (matches the official list; all reminder-only).
+
+| Saved file | Source | Type | Notes |
+|---|---|---|---|
+| `adw_girls_incentive__tnadw_tn_gov_in_scholarships_girl_child_incentive.txt` | https://tnadw.tn.gov.in/scholarships/girl-child-incentive | typed | **Main page.** Girls, class 3–8, AD / ST, Government / aided school, no income limit, documents, contact (EN + TA). No amount given |
+
 ## Conflicts and gaps (updated 10 Dec 2026)
 
 Items still marked `needs_confirmation` make the rule engine answer `unknown`, with a line saying what the
@@ -158,3 +176,11 @@ answer depends on and "Confirm with your college scholarship cell or the officia
    pre-matric scheme on tntribalwelfare.tn.gov.in: check and add it as its own scheme.
 16. **Follow-up: Pre-Matric Component 2** (classes 1–10, any caste, no income limit, a parent in scavenging,
    tanning, flaying or waste picking). Not modelled: parent occupation is sensitive information.
+
+17. **PM-YASASVI Pre-Matric: aided schools and transgender students.** The page says "girl students" in
+   "government schools". Aided schools and transgender students are not mentioned: both `needs_confirmation`.
+   Private schools are not eligible. No document list and no application route are given.
+
+18. **Girls' incentive: amount and transgender students.** The page has an "Annual incentive amount" heading but
+   no number, so the benefit says the amount isn't stated. Transgender students are not mentioned:
+   `needs_confirmation`.

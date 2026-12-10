@@ -182,7 +182,8 @@ V1_SCHEMES = {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn"}
 
 def test_all_rule_files_load_with_school_and_college_versions():
     assert set(schemes()) == V1_SCHEMES | {"tamizh_pudhalvan", "first_graduate_fee_concession",
-                                           "higher_education_special_scholarship", "sc_prematric_9_10"}
+                                           "higher_education_special_scholarship", "sc_prematric_9_10",
+                                           "pm_yasasvi_prematric", "adw_girls_incentive"}
     assert [v["course_levels"] for v in schemes()["tamizh_pudhalvan"]["versions"]] == [["iti", "diploma", "ug", "pg"]]
     for s in (schemes()[sid] for sid in V1_SCHEMES):
         assert [v["id"] for v in s["versions"]] == ["school", "college"]
@@ -644,3 +645,69 @@ def test_sc_prematric_rules():
         overall, c = sc_prematric(**changes)
         assert overall == "not_eligible" and c[code] == ("not_eligible", None)
     assert sc_prematric(course_level="class_11_12")[1] == {"course_level": ("unknown", "not_covered")}
+
+
+# ---------- PM-YASASVI Pre-Matric, BC / MBC / DNC girls in classes 9-10 (reviewed 10 Dec 2026; browse_only) ----------
+
+def yasasvi(**changes):
+    answers = {"course_level": "class_9_10", "gender": "female", "community": "MBC", "school_type": "govt",
+               "annual_income": 250000, **changes}
+    r = check_eligibility(schemes()["pm_yasasvi_prematric"], answers)
+    by_code: dict = {}
+    for c in r["conditions"]:
+        by_code.setdefault(c["code"], []).append((c["result"], c["reason"]))
+    return r["result"], by_code
+
+
+@pytest.mark.parametrize("community", ["BC", "MBC", "DNC"])
+def test_yasasvi_eligible(community):
+    assert yasasvi(community=community)[0] == "eligible"
+
+
+def test_yasasvi_transgender_is_unknown():
+    overall, c = yasasvi(gender="transgender")
+    assert overall == "unknown" and c["gender"] == [("unknown", "needs_confirmation")]
+
+
+def test_yasasvi_aided_is_unknown_and_private_not_eligible():
+    overall, c = yasasvi(school_type="aided")
+    assert overall == "unknown" and c["school_type"] == [("unknown", "needs_confirmation")]
+    overall, c = yasasvi(school_type="private")
+    assert overall == "not_eligible" and c["school_type"] == [("not_eligible", None)]
+
+
+@pytest.mark.parametrize("changes,code", [({"gender": "male"}, "gender"), ({"community": "SC"}, "community"),
+                                         ({"annual_income": 250001}, "income")])
+def test_yasasvi_each_rule_can_say_no(changes, code):
+    overall, c = yasasvi(**changes)
+    assert overall == "not_eligible" and c[code] == [("not_eligible", None)]
+
+
+# ---------- Girls' incentive, SC/ST girls in classes 3-8 (reviewed 10 Dec 2026; browse_only) ----------
+
+def girls_incentive(**changes):
+    answers = {"course_level": "class_6_8", "class_number": 6, "gender": "female", "community": "ST",
+               "school_type": "aided", **changes}
+    r = check_eligibility(schemes()["adw_girls_incentive"], answers)
+    by_code: dict = {}
+    for c in r["conditions"]:
+        by_code.setdefault(c["code"], []).append((c["result"], c["reason"]))
+    return r["result"], by_code
+
+
+def test_girls_incentive_eligible_without_any_income():
+    overall, c = girls_incentive(course_level="class_1_5", class_number=3, community="SC", school_type="govt")
+    assert overall == "eligible" and c["income"] == [("eligible", None)]
+
+
+def test_girls_incentive_transgender_is_unknown():
+    overall, c = girls_incentive(gender="transgender")
+    assert overall == "unknown" and c["gender"] == [("unknown", "needs_confirmation")]
+
+
+@pytest.mark.parametrize("changes,code", [({"course_level": "class_1_5", "class_number": 2}, "class_number"),
+                                         ({"school_type": "private"}, "school_type"),
+                                         ({"community": "BC"}, "community"), ({"gender": "male"}, "gender")])
+def test_girls_incentive_each_rule_can_say_no(changes, code):
+    overall, c = girls_incentive(**changes)
+    assert overall == "not_eligible" and c[code] == [("not_eligible", None)]

@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules"
 TAMIL = re.compile(f"[{chr(0x0B80)}-{chr(0x0BFF)}]")
 IDS = {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn", "tamizh_pudhalvan",
-       "first_graduate_fee_concession", "higher_education_special_scholarship", "sc_prematric_9_10"}
+       "first_graduate_fee_concession", "higher_education_special_scholarship", "sc_prematric_9_10",
+       "pm_yasasvi_prematric", "adw_girls_incentive"}
 
 
 def raw(scheme_id: str = "pudhumai_penn") -> dict:
@@ -312,11 +313,11 @@ def ids(schemes) -> set:
 def test_schemes_by_category():
     assert ids(schemes_by_category()) == IDS
     assert ids(schemes_by_category(level="school")) == {"bc_mbc_dnc_postmatric", "sc_st_postmatric",
-                                                         "sc_prematric_9_10"}
+                                                         "sc_prematric_9_10", "pm_yasasvi_prematric", "adw_girls_incentive"}
     assert ids(schemes_by_category(level="iti_diploma")) == IDS - {"first_graduate_fee_concession",
-                                                                   "sc_prematric_9_10"}
+                                                                   "sc_prematric_9_10", "pm_yasasvi_prematric", "adw_girls_incentive"}
     assert ids(schemes_by_category(group="first_graduate")) == {"first_graduate_fee_concession"}
-    assert ids(schemes_by_category(group="girls")) == {"pudhumai_penn"}
+    assert ids(schemes_by_category(group="girls")) == {"pudhumai_penn", "pm_yasasvi_prematric", "adw_girls_incentive"}
     assert ids(schemes_by_category(group="sc_st", level="college")) == {"sc_st_postmatric",
                                                                         "higher_education_special_scholarship"}
     assert ids(schemes_by_category(benefit_type="monthly_support")) == {"pudhumai_penn", "tamizh_pudhalvan"}
@@ -338,8 +339,9 @@ def test_paused_schemes_are_hidden_unless_asked(monkeypatch):
     real = load_catalog()
     paused = {**real, "pudhumai_penn": real["pudhumai_penn"].model_copy(update={"status": "paused"})}
     monkeypatch.setattr(catalog, "default_catalog", lambda: paused)
-    assert ids(schemes_by_category(group="girls")) == set()
-    assert ids(schemes_by_category(group="girls", include_paused=True)) == {"pudhumai_penn"}
+    assert ids(schemes_by_category(group="girls")) == {"pm_yasasvi_prematric", "adw_girls_incentive"}
+    assert ids(schemes_by_category(group="girls", include_paused=True)) == {"pudhumai_penn", "pm_yasasvi_prematric",
+                                                                         "adw_girls_incentive"}
 
 
 # ---------- mode (browse_only / browse_and_check) and drafts ----------
@@ -353,7 +355,7 @@ def school_only(data: dict) -> dict:
 
 
 def test_existing_schemes_offer_the_check():
-    browse_only = {"first_graduate_fee_concession", "sc_prematric_9_10"}
+    browse_only = {"first_graduate_fee_concession", "sc_prematric_9_10", "pm_yasasvi_prematric", "adw_girls_incentive"}
     assert {s.id for s in all_schemes() if s.mode == "browse_only"} == browse_only
     assert all(catalog.can_check(sid) for sid in IDS - browse_only)
     assert not catalog.can_check("first_graduate_fee_concession")
@@ -485,3 +487,25 @@ def test_sc_prematric_is_browse_only_with_notes_and_contact_step():
     assert s.how_to_apply.step_labels == [None, "contact"]
     assert len(s.notes) == 2 and all(n.status == "needs_confirmation" for n in s.notes)
     assert s.benefits_en[2].startswith("As per national guidelines")
+
+
+def test_pm_yasasvi_documents_note_and_unconfirmed_channel():
+    s = get_scheme("pm_yasasvi_prematric")
+    assert [d.doc for d in s.documents_required] == ["bank_passbook"] and s.documents_status == "needs_confirmation"
+    assert s.documents_note_en == "The official page doesn't list documents. Ask your school headmaster."
+    assert s.documents_note_ta_source == "translated"
+    assert s.how_to_apply.channel == "unconfirmed" and s.how_to_apply.step_labels == ["contact"]
+
+
+def test_documents_note_needs_all_three_parts():
+    bad = raw("pm_yasasvi_prematric")
+    del bad["documents_note_ta"]
+    with pytest.raises(ValidationError, match="documents_note"):
+        Scheme.model_validate(bad)
+
+
+def test_girls_incentive_documents_verified_and_amount_not_invented():
+    s = get_scheme("adw_girls_incentive")
+    assert s.documents_status == "verified" and all(d.use == "reminder_only" for d in s.documents_required)
+    assert {d.doc for d in s.documents_required} == {"community", "bonafide", "bank_passbook"}
+    assert "doesn't state the amount" in s.benefits_en[0] and s.categories.benefit_type == ["scholarship"]

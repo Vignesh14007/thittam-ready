@@ -1,0 +1,41 @@
+source_url: https://tnadw.tn.gov.in/scholarships/girl-child-incentive
+fetched_on: 2026-12-10
+title: Special Incentive Scheme for Girl Students — Government of Tamil Nadu
+schemes: adw_girls_incentive
+method: web page, converted to plain text (scripts/fetch_official.py)
+---
+GOVERNMENT OF TAMIL NADU
+Skip to Main Content
+|
+|
+|
+English
+தமிழ்
+Scholarship Details
+Full eligibility, required documents and how to apply
+Special Incentive Scheme for Girl Students
+Annual incentive amount
+An incentive given to all girl children studying from Class 3 to Class 8 to encourage continued schooling and reduce dropout among girls.
+About the Scheme
+The scheme has been implemented to reduce the dropouts and to increase enrollment of girl students in the Adi Dravidar and Scheduled Tribe communities. Under the scheme, incentives are provided to girl students who are studying at Government / aided schools in III to VIII Standard. The incentive amount is deposited directly into the students' / parents' savings bank account.
+பொருளாதார காரணங்களினால் ஆதிதிராவிடர் மற்றும் பழங்குடியின மாணவியரின் கல்வி இடைநிற்றலை தவிர்க்கவும், அதிக அளவில் பெண் குழந்தைகள் பள்ளிக்கு வருவதை ஊக்குவிக்கவும், அரசு மற்றும் அரசு உதவி பெறும் பள்ளிகளில் 3 முதல் 8-ஆம் வகுப்பு வரை கல்வியைத் தொடரும் ஆதிதிராவிடர் மற்றும் பழங்குடியின மாணவியருக்கு பெண் கல்வி சிறப்பு ஊக்கத்தொகை வழங்கப்பட்டு வருகிறது. ஊக்கத்தொகை மாணவியர் / அவர்தம் பெற்றோரின் சேமிப்பு வங்கிக் கணக்கில் நேரடியாக வரவு வைக்கப்படுகிறது.
+Eligibility Conditions
+Girl child studying Class 3 to Class 8
+Belongs to Adi Dravidar or Tribal community
+Studying in a Government / aided school
+No income limit
+Required Documents
+Community Certificate
+School bonafide certificate
+Bank account details
+Contact Person
+District Adi Dravidar and Tribal Welfare Officer through the Headmaster of the School / Adi Dravidar Welfare Commissioner, Chennai-5 / Director, Tribal Welfare, Chennai-5.
+பள்ளித் தலைமை ஆசிரியர் வழியாக மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர் / ஆதிதிராவிடர் நல ஆணையர், சென்னை-5 / பழங்குடியினர் நல இயக்குநர், சென்னை-5.
+How to Apply
+Apply online through the Postmatric Scholarship Portal.
+Postmatric Scholarship Portal
+Similar Scholarships
+Post-Matric Scholarship Scheme
+Pre-Matric Scholarship Scheme
+Higher Education Special Scholarship
+Overseas Scholarship Scheme

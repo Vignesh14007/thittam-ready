@@ -80,14 +80,23 @@ documents_required:
 documents_status: verified     # verified = the official page lists them; else needs_confirmation
 documents_sources:             # needed when verified
   - {source_url: ..., source_quote: "Required Documents ...", source_type: typed}
+# optional, when there is no official list (our own words, no quote; all three together):
+# documents_note_en: "The official page doesn't list documents. Ask your school headmaster."
+# documents_note_ta: "..."
+# documents_note_ta_source: translated
 
 how_to_apply:
-  channel: online_portal       # school | college_nodal | online_portal
+  channel: online_portal       # school | college_nodal | online_portal | unconfirmed (no official route)
   portal_url: https://portal.tn.gov.in   # only a *.gov.in address; else null
   steps_en: ["Step one.", "Step two."]
   steps_ta: ["படி ஒன்று.", "படி இரண்டு."]   # same number of steps as steps_en
   sources:
     - {source_url: ..., source_quote: "...", source_type: typed}
+
+# notes: official remarks that are NOT rules (the engine never reads them); always needs_confirmation
+# notes:
+#   - {text_en: "...", text_ta: "...", text_ta_source: translated, source_url: ..., source_quote: "...",
+#      source_type: typed, status: needs_confirmation}
 
 # deadline: only if an official page gives a last date
 # deadline: {date: 2027-01-31, source_url: https://....gov.in/..., source_quote: "..."}

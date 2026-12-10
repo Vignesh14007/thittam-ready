@@ -1,0 +1,153 @@
+# PM-YASASVI Pre-Matric Scholarship for BC / MBC / DNC girls in classes 9-10 (BC, MBC & Minorities Welfare).
+# Drafted by scripts/draft_scheme.py (Gemini) on 10 Dec 2026, reviewed by V on 10 Dec 2026: the four AI rules were
+# approved; the transgender and aided-school rules were added by hand. School students (under 18), so browse_only.
+# The official page has only two sentences on this scheme: no document list and no way to apply.
+id: pm_yasasvi_prematric
+drafted_by: ai
+name_en: "PM-YASASVI Pre-Matric Scholarship for BC / MBC / DNC girls (Classes 9–10)"
+name_ta: "பிஎம்-யசஸ்வி மெட்ரிக்குக்கு முந்தைய கல்வி உதவித்தொகை"
+name_ta_source: translated
+department_en: "Backward Classes, Most Backward Classes and Minorities Welfare Department"
+department_ta: "பிற்படுத்தப்பட்டோர், மிகவும் பிற்படுத்தப்பட்டோர் மற்றும் சிறுபான்மையினர் நலத்துறை"
+department_ta_source: translated
+level: school
+status: active
+mode: browse_only   # school-only scheme: users are under 18 (DPDP parental consent)
+catalog_verified_on: "2026-12-10"
+sources:
+  - https://bcw.tn.gov.in/sub_page/8
+
+categories:
+  level: [school]
+  group: [girls, bc_mbc_dnc]
+  benefit_type: [scholarship]
+
+benefits_en: "Rs.4,000 a year, paid directly into the student's bank account."
+benefits_ta: "ஆண்டுக்கு ரூ.4,000, மாணவியின் வங்கிக் கணக்கில் நேரடியாக வரவு வைக்கப்படும்."
+benefits_ta_source: translated
+benefits_sources:
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "Under the PM-YASASVI Pre-Matric Scholarship Scheme, from the academic year 2022-2023, girl students belonging to Backward Classes, Most Backward Classes, and Denotified Communities studying in 9th and 10th standard in government schools receive the annual scholarship of Rs.4,000/ which is directly deposited into their bank accounts."
+    source_type: typed
+
+# Only the bank account is mentioned officially. Don't add other documents until an official list is found.
+documents_required:
+  - {doc: bank_passbook, use: reminder_only}
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://bcw.tn.gov.in/sub_page/8
+    source_quote: "which is directly deposited into their bank accounts."
+    source_type: typed
+documents_note_en: "The official page doesn't list documents. Ask your school headmaster."
+documents_note_ta: "அதிகாரப்பூர்வ பக்கத்தில் ஆவணப் பட்டியல் இல்லை. உங்கள் பள்ளித் தலைமை ஆசிரியரிடம் கேளுங்கள்."
+documents_note_ta_source: translated
+
+how_to_apply:
+  channel: unconfirmed   # no official way to apply is given (the UMIS / USSP portal on the page is for college students)
+  portal_url: null
+  steps_en:
+    - "For any queries contact District Backward Classes and Minorities Welfare Office situated in the Campus of District Collectorate."
+  steps_ta:
+    - "சந்தேகங்களுக்கு, மாவட்ட ஆட்சியர் அலுவலக வளாகத்தில் உள்ள மாவட்ட பிற்படுத்தப்பட்டோர் மற்றும் சிறுபான்மையினர் நல அலுவலகத்தை அணுகவும்."
+  steps_ta_source: translated
+  step_labels: [contact]
+  sources:
+    - source_url: https://bcw.tn.gov.in/sub_page/8
+      source_quote: "For any queries contact District Backward Classes and Minorities Welfare Office situated in the Campus of District Collectorate."
+      source_type: typed
+
+# deadline: none found on any official page.
+
+who:
+  - id: school
+    label_en: "School (Class 9–10)"
+    label_ta: "பள்ளி (9–10 ஆம் வகுப்பு)"
+    label_ta_source: translated
+    student_levels: [class_9_10]
+    conditions:
+      # C1 (AI draft, approved): girls.
+      - code: gender
+        field: gender
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [female]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "girl students belonging to Backward Classes, Most Backward Classes, and Denotified Communities studying in 9th and 10th standard in government schools"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # Transgender students are not mentioned: unknown, never "not eligible".
+      - code: gender
+        field: gender
+        when: {gender: [transgender]}
+        check: one_of
+        value: [transgender]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "girl students belonging to Backward Classes, Most Backward Classes, and Denotified Communities studying in 9th and 10th standard in government schools"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: needs_confirmation
+        conflict: "The page says girl students only. Transgender students are not mentioned."
+        depends_en: >-
+          The official page names girl students only and doesn't mention transgender students. Please confirm
+          with your school headmaster or the district office.
+        depends_ta: >-
+          அதிகாரப்பூர்வ பக்கத்தில் மாணவிகள் மட்டுமே குறிப்பிடப்பட்டுள்ளனர்; திருநர் மாணவர்கள் பற்றி குறிப்பிடப்படவில்லை.
+          உங்கள் பள்ளித் தலைமை ஆசிரியரிடம் அல்லது மாவட்ட அலுவலகத்தில் உறுதி செய்யவும்.
+        depends_ta_source: translated
+
+      # C2 (AI draft, approved).
+      - code: community
+        field: community
+        check: one_of
+        value: [BC, MBC, DNC]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "girl students belonging to Backward Classes, Most Backward Classes, and Denotified Communities studying in 9th and 10th standard in government schools"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C3 (AI draft, approved): government school; private = not eligible.
+      - code: school_type
+        field: school_type
+        unless: {school_type: [aided]}
+        check: one_of
+        value: [govt]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "studying in 9th and 10th standard in government schools"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # Aided schools are not mentioned: unknown.
+      - code: school_type
+        field: school_type
+        when: {school_type: [aided]}
+        check: one_of
+        value: [aided]
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "studying in 9th and 10th standard in government schools"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: needs_confirmation
+        conflict: "The page says government schools. Government-aided schools are not mentioned."
+        depends_en: >-
+          It depends on whether government-aided schools count (the official page says government schools).
+        depends_ta: >-
+          அரசு உதவி பெறும் பள்ளிகள் சேர்க்கப்படுமா என்பதைப் பொறுத்தது (அதிகாரப்பூர்வ பக்கத்தில் அரசுப் பள்ளிகள் என்று
+          மட்டுமே உள்ளது).
+        depends_ta_source: translated
+
+      # C4 (AI draft, approved).
+      - code: income
+        field: annual_family_income
+        check: max
+        value: 250000
+        source_url: https://bcw.tn.gov.in/sub_page/8
+        source_quote: "Parents' annual income must not exceed Rs. 2.50 lakhs."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai

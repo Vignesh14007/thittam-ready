@@ -18,7 +18,8 @@ from app.schemes.profile_fields import DOC_CODES, FIELD_NAMES, NEVER_UPLOADED, P
 CATEGORY_LEVELS = ("school", "college", "iti_diploma")
 CATEGORY_GROUPS = ("girls", "bc_mbc_dnc", "sc_st", "minority", "differently_abled", "first_graduate", "merit", "all")
 BENEFIT_TYPES = ("scholarship", "fee_waiver", "monthly_support", "exam_fee", "hostel")
-CHANNELS = ("school", "college_nodal", "online_portal")
+# unconfirmed = no official page says how to apply (only a contact is given).
+CHANNELS = ("school", "college_nodal", "online_portal", "unconfirmed")
 # Every Tamil text says where it comes from: official = copied word for word from a saved official Tamil text
 # (a test checks this); translated = we translated it (from English), so a person should review it.
 TA_SOURCES = ("official", "translated")
@@ -213,6 +214,10 @@ class Scheme(Strict):
     # verified = the official page lists these documents; needs_confirmation = our best list, not official yet
     documents_status: Literal[STATUSES]
     documents_sources: list[Citation] = Field(default_factory=list)
+    # A short line shown under the documents, e.g. when no official list exists (our own words: no quote).
+    documents_note_en: Text | None = None
+    documents_note_ta: Text | None = None
+    documents_note_ta_source: TaSource | None = None
     how_to_apply: HowToApply
     deadline: Deadline | None = None
     sources: list[OfficialUrl] = Field(min_length=1)  # the first one is the main page (shown as the official link)
@@ -238,6 +243,8 @@ class Scheme(Strict):
         college = bool({"college", "iti_diploma"} & set(self.categories.level))
         if (school, college) != (self.level in ("school", "both"), self.level in ("college", "both")):
             raise ValueError(f"level {self.level!r} doesn't match categories.level {self.categories.level}")
+        if not (self.documents_note_en is None) == (self.documents_note_ta is None) == (self.documents_note_ta_source is None):
+            raise ValueError("documents_note needs documents_note_en, documents_note_ta and documents_note_ta_source together")
         if self.latest_update is not None and self.latest_update.source_url not in self.sources:
             raise ValueError("latest_update.source_url must be one of the scheme's sources")
         if self.mode == "browse_and_check" and set(levels) <= set(SCHOOL_LEVELS):
