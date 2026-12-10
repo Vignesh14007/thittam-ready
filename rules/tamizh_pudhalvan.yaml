@@ -1,0 +1,218 @@
+# Tamizh Pudhalvan scheme (Moovalur Ramamirtham Ammaiyar Higher Education Assurance Scheme, for boys).
+# Drafted by scripts/draft_scheme.py (Gemini) on 9 Dec 2026, then reviewed by V: the AI's gender rule was approved;
+# its school rule was rejected and replaced by hand-written rules (no drafted_by). See rules/sources.md.
+# The official pages list NO income condition, so there is none here.
+id: tamizh_pudhalvan
+drafted_by: ai
+name_en: "Tamizh Pudhalvan Scheme"
+name_ta: "தமிழ் புதல்வன் திட்டம்"   # heading of the official Tamil page
+name_ta_source: official
+department_en: "Social Welfare and Women Empowerment Department"
+department_ta: "சமூக நலன் மற்றும் மகளிர் உரிமைத்துறை"
+department_ta_source: translated
+level: college
+status: active
+mode: browse_and_check   # browse_only | browse_and_check (school-only schemes must be browse_only)
+catalog_verified_on: "2026-12-09"
+sources:  # the first one is the main page
+  - https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+  - https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan
+  - https://tnsocialwelfare.tn.gov.in/ta/node/6710
+  - https://dte.tn.gov.in/tamil-pudhalvan
+  - https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf
+latest_update:
+  source_url: https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf
+  title_en: "Social Welfare Department Policy Note 2026-27"
+  title_ta: "சமூக நலத்துறை கொள்கை விளக்கக் குறிப்பு 2026-27"
+  title_ta_source: translated
+  as_of: "2026-27"   # the period printed on it; the note has no exact date
+
+categories:
+  level: [college, iti_diploma]
+  group: [all]
+  benefit_type: [monthly_support]
+
+benefits_en: "Rs.1,000 every month as an incentive while you study for a degree, diploma or ITI course."
+benefits_ta: "பட்டப்படிப்பு, டிப்ளமோ அல்லது ஐடிஐ படிப்பு பயிலும் காலத்தில் ஊக்கத்தொகையாக மாதந்தோறும் ரூ.1,000 வழங்கப்படும்."
+benefits_ta_source: translated
+benefits_sources:
+  - source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+    source_quote: "providing a sum of Rs.1,000/ – (Rupees thousand only) per month as incentive to all boy students who studied in Government Schools (both medium) / Government Aided Schools (Tamil medium only) and pursuing their Graduation / Diploma and Industrial Training Institute courses."
+    source_type: typed
+
+documents_required:
+  - {doc: aadhaar, use: checkable}
+# The Gazette asks for Aadhaar; no official page lists the full set of documents yet.
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+    source_quote: "An eligible individual desirous of availing incentive under the above scheme is required to furnish proof of possession of Aadhaar number or undergo Aadhaar authentication."
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  portal_url: null   # the official pages name "UMIS" but give no web address
+  steps_en:
+    - "Apply online yourself on the UMIS portal."
+  steps_ta:
+    - "தமிழ்ப் புதல்வன் திட்டச் செயல்பாடு 'UMIS' இணையதளத்தின் மூலம் செயல்படுத்தப்படுகிறது மற்றும் மாணவர்கள் UMIS இணையதளத்தின் மூலம் தங்களே விண்ணப்பிக்கலாம்."
+  steps_ta_source: official
+  sources:
+    - source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan
+      source_quote: "This scheme activity is implemented through online portal 'UMIS' wherein the boy students themselves can apply for the scheme directly."
+      source_type: typed
+    - source_url: https://tnsocialwelfare.tn.gov.in/ta/node/6710
+      source_quote: "தமிழ்ப் புதல்வன் திட்டச் செயல்பாடு 'UMIS' இணையதளத்தின் மூலம் செயல்படுத்தப்படுகிறது மற்றும் மாணவர்கள் UMIS இணையதளத்தின் மூலம் தங்களே விண்ணப்பிக்கலாம்."
+      source_type: typed
+
+# deadline: none found on any official page.
+
+who:
+  - id: college
+    label_en: "College (ITI / Diploma / UG / PG)"
+    label_ta: "கல்லூரி (ஐடிஐ / டிப்ளமோ / இளநிலை / முதுநிலை)"
+    label_ta_source: translated
+    student_levels: [iti, diploma, ug, pg]
+    conditions:
+      - code: course_level
+        field: student_level
+        unless: {student_level: [pg]}
+        check: one_of
+        value: [iti, diploma, ug]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "pursuing their Graduation / Diploma and Industrial Training Institute courses."
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: verified
+      - code: course_level
+        field: student_level
+        when: {student_level: [pg]}
+        check: one_of
+        value: [pg]
+        source_url: https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan
+        source_quote: "The boy students should pursue their education in recognized course and college / universities (only first course of higher education will be considered as an eligible factor)"
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: needs_confirmation
+        conflict: >-
+          The official texts name graduation, diploma and ITI courses and say only the first course of higher
+          education counts. A stand-alone PG course is not mentioned.
+        depends_en: >-
+          It depends on whether your PG course counts as your first course of higher education (the official
+          pages name only degree, diploma and ITI courses).
+        depends_ta: >-
+          இது உங்கள் முதுநிலைப் படிப்பு உங்கள் முதல் உயர்கல்விப் படிப்பாகக் கருதப்படுமா என்பதைப் பொறுத்தது
+          (அதிகாரப்பூர்வ பக்கங்களில் பட்டப்படிப்பு, டிப்ளமோ, ஐடிஐ படிப்புகள் மட்டுமே உள்ளன).
+        depends_ta_source: translated
+
+      # C1 (AI draft, approved): boys.
+      - code: gender
+        field: gender
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [male]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "incentive to all boy students who studied in Government Schools (both medium) / Government Aided Schools (Tamil medium only) and pursuing their Graduation / Diploma and Industrial Training Institute courses."
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: verified
+        drafted_by: ai
+      # R5: transgender students (policy note says "the schemes": Pudhumai Penn and Tamil Pudhalvan).
+      - code: gender
+        field: gender
+        when: {gender: [transgender]}
+        check: one_of
+        value: [transgender]
+        source_url: https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf
+        source_quote: "The eligibility criteria for the schemes are relaxed to include transgender who have completed schooling from private schools and non-Tamil medium."
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: needs_confirmation
+        conflict: >-
+          Only the 2026-27 policy note says this, and about "the schemes" (Pudhumai Penn and Tamil Pudhalvan)
+          together. The Gazette and the scheme page don't mention transgender students.
+        depends_en: >-
+          The 2026-27 policy note says transgender students can get this scheme, even from private schools or
+          non-Tamil medium. Please confirm with your college scholarship cell or the UMIS portal.
+        depends_ta: >-
+          2026-27 கொள்கை விளக்கக் குறிப்பின்படி, தனியார் பள்ளி அல்லது தமிழ் அல்லாத வழியில் படித்திருந்தாலும் திருநர்
+          மாணவர்கள் இத்திட்டத்தைப் பெறலாம். உங்கள் கல்லூரி உதவித்தொகைப் பிரிவிடம் அல்லது UMIS இணையதளத்தில் உறுதி செய்யவும்.
+        depends_ta_source: translated
+
+      # R1: Government school, or an aided school (the medium rule for aided is R2). Never excludes aided.
+      - code: govt_school_6_12
+        field: govt_school_6_12
+        unless: {gender: [transgender], govt_school_6_12: [rte_then_government]}
+        check: one_of
+        value: [government, aided]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "all boy students who studied in Government Schools (both medium) / Government Aided Schools (Tamil medium only)"
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: verified
+        also_in:
+          source_url: https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf
+          source_quote: "male students who have studied from class VI to XII in Government and Government-aided schools in Tamil medium"
+          source_type: typed
+      # R4: RTE (private 6-8, then Government 9-12): not mentioned for this scheme.
+      - code: govt_school_6_12
+        field: govt_school_6_12
+        when: {govt_school_6_12: [rte_then_government]}
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [rte_then_government]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "all boy students who studied in Government Schools (both medium) / Government Aided Schools (Tamil medium only)"
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: needs_confirmation
+        conflict: >-
+          The official texts name Government and Government-aided schools only. Unlike Pudhumai Penn, none of
+          them mentions the RTE route (private school for classes 6-8, then a Government school).
+        depends_en: >-
+          It depends on whether classes 6-8 in a private school under RTE count for this scheme: the official
+          pages name only Government and Government-aided schools.
+        depends_ta: >-
+          RTE மூலம் தனியார் பள்ளியில் 6-8 ஆம் வகுப்பு படித்தது இத்திட்டத்துக்குக் கணக்கில் வருமா என்பதைப் பொறுத்தது:
+          அதிகாரப்பூர்வ பக்கங்களில் அரசு மற்றும் அரசு உதவி பெறும் பள்ளிகள் மட்டுமே உள்ளன.
+        depends_ta_source: translated
+
+      # R2: aided school -> Tamil medium only (all official texts agree).
+      - code: institution_and_medium
+        field: medium_of_instruction
+        when: {govt_school_6_12: [aided]}
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [tamil]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "Government Aided Schools (Tamil medium only)"
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: verified
+      # R3: Government school medium: the sources disagree.
+      - code: institution_and_medium
+        field: medium_of_instruction
+        when: {govt_school_6_12: [government]}
+        unless: {gender: [transgender]}
+        check: one_of
+        value: [tamil, english]
+        source_url: https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf
+        source_quote: "Government Schools (both medium)"
+        source_type: typed
+        verified_on: "2026-12-09"
+        status: needs_confirmation
+        also_in:
+          source_url: https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf
+          source_quote: "male students who have studied from class VI to XII in Government and Government-aided schools in Tamil medium"
+          source_type: typed
+        conflict: >-
+          The Gazette (G.O. 42, July 2024) says Government schools in both mediums. The 2026-27 policy note and the
+          Social Welfare scheme page say Government and Government-aided schools "in Tamil medium", which may mean
+          Government-school students must have studied in Tamil medium too.
+        depends_en: >-
+          It depends on your medium of instruction in classes 6-12: the Gazette allows both Tamil and English
+          medium in Government schools, but newer official pages mention Tamil medium only.
+        depends_ta: >-
+          இது 6-12 ஆம் வகுப்பில் உங்கள் பயிற்று மொழியைப் பொறுத்தது: அரசிதழ் அரசுப் பள்ளிகளில் தமிழ், ஆங்கிலம் இரண்டு
+          வழிகளையும் ஏற்கிறது; புதிய அதிகாரப்பூர்வ பக்கங்களில் தமிழ் வழி மட்டுமே குறிப்பிடப்பட்டுள்ளது.
+        depends_ta_source: translated

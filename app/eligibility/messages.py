@@ -8,6 +8,11 @@ TITLES = {
         "gender": "Gender",
         "govt_school_6_12": "Classes 6–12 in a Government school",
         "institution_and_medium": "School type and medium of instruction",
+        "first_graduate": "First graduate in the family",
+        "admitted_via_counselling": "Seat through single-window counselling (TNEA)",
+        "course_stream": "Type of course",
+        "college_type": "College type",
+        "hostel_type": "Where you stay (hostel)",
     },
     "ta": {
         "course_level": "படிப்பு நிலை",
@@ -16,6 +21,11 @@ TITLES = {
         "gender": "பாலினம்",
         "govt_school_6_12": "6–12 ஆம் வகுப்பு அரசுப் பள்ளியில்",
         "institution_and_medium": "பள்ளி வகை மற்றும் பயிற்று மொழி",
+        "first_graduate": "குடும்பத்தின் முதல் பட்டதாரி",
+        "admitted_via_counselling": "ஒற்றைச் சாளரக் கலந்தாய்வு (TNEA) மூலம் இடம்",
+        "course_stream": "படிப்பின் வகை",
+        "college_type": "கல்லூரி வகை",
+        "hostel_type": "தங்குமிடம் (விடுதி)",
     },
 }
 

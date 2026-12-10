@@ -157,8 +157,9 @@ def test_add_months():
 def test_project_rules_load_and_are_placeholders(tmp_path):
     rules = default_rules()
     assert {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn"} <= set(rules)
+    from app.schemes.catalog import can_check
     for r in rules.values():
-        assert r.required_documents
+        assert r.required_documents or not can_check(r.id)  # browse_only schemes have nothing to check
         # Placeholders until confirmed from the official G.O.: the expiry check must be skipped.
         assert all(months_valid(r, t) is None for t in ("income", "community"))
     (tmp_path / "bad.yaml").write_text("id: bad\nrequired_documents: [passport]\n", encoding="utf-8")

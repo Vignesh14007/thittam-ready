@@ -108,7 +108,50 @@ def test_normalise():
                    "first_graduate": True})
     assert a == {"community": "BC", "gender": "female", "annual_income": 240000, "course_level": None,
                  "govt_school_6_12": None, "college_type": None, "first_graduate": "yes", "ug_course": None,
-                 "seat_quota": None}
+                 "seat_quota": None, "school_type": None, "class_number": None, "medium_of_instruction": None,
+                 "hostel_type": None, "admitted_via_counselling": None, "course_stream": None,
+                 "christian_adi_dravidar": None}
+
+
+def test_normalise_new_fields():
+    a = normalise({"class_number": "9", "school_type": "Govt", "medium_of_instruction": " Tamil ",
+                   "hostel_type": "Paid_College_Hostel"})
+    assert (a["class_number"], a["school_type"], a["medium_of_instruction"], a["hostel_type"]) == \
+        (9, "govt", "tamil", "paid_college_hostel")
+    assert normalise({"class_number": "ninth"})["class_number"] is None
+
+
+def test_engine_reads_school_type_class_medium_and_hostel():
+    """Milestone 2 fields: verified rules on them are accepted and checked (the page doesn't ask them yet)."""
+    s = scheme(cond(code="school_type", field="school_type", check="one_of", value=["govt", "aided"]),
+               cond(code="class", field="class_number", check="one_of", value=[9, 10]),
+               cond(code="medium", field="medium_of_instruction", check="one_of", value=["tamil"],
+                    when={"school_type": ["aided"]}),
+               cond(code="hostel", field="hostel_type", check="one_of", value=["paid_college_hostel"]),
+               levels=("class_9_10",))
+    load = lambda: scheme_ok(s)  # noqa: E731
+    load()
+    ok = {"course_level": "class_9_10", "school_type": "aided", "class_number": "10",
+          "medium_of_instruction": "tamil", "hostel_type": "paid_college_hostel"}
+    assert check_eligibility(s, ok)["result"] == "eligible"
+    r = check_eligibility(s, {**ok, "medium_of_instruction": "english"})
+    assert {c["code"]: c["result"] for c in r["conditions"]}["medium"] == "not_eligible"
+    r = check_eligibility(s, {**ok, "school_type": "govt", "medium_of_instruction": "english"})
+    assert "medium" not in {c["code"] for c in r["conditions"]} and r["result"] == "eligible"  # rule only for aided
+    r = check_eligibility(s, {**ok, "class_number": 8, "hostel_type": None})
+    assert {c["code"]: (c["result"], c["reason"]) for c in r["conditions"]} == {
+        "school_type": ("eligible", None), "class": ("not_eligible", None), "medium": ("eligible", None),
+        "hostel": ("unknown", "answer_missing")}
+
+
+def scheme_ok(s: dict) -> dict:
+    from app.eligibility.engine import validate_scheme
+    return validate_scheme(s, "test")
+
+
+def test_disability_is_still_not_read_by_the_engine():
+    with pytest.raises(ValueError, match="unknown field 'disability'"):
+        scheme_ok(scheme(cond(code="d", field="disability", check="one_of", value=["yes"])))
 
 
 def test_output_never_contains_the_answers():
@@ -134,9 +177,14 @@ def run_full(scheme_id, code="income", **answers):
     return next(c for c in r["conditions"] if c["code"] == code)
 
 
+V1_SCHEMES = {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn"}
+
+
 def test_all_rule_files_load_with_school_and_college_versions():
-    assert set(schemes()) == {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn"}
-    for s in schemes().values():
+    assert set(schemes()) == V1_SCHEMES | {"tamizh_pudhalvan", "first_graduate_fee_concession",
+                                           "higher_education_special_scholarship", "sc_prematric_9_10"}
+    assert [v["course_levels"] for v in schemes()["tamizh_pudhalvan"]["versions"]] == [["iti", "diploma", "ug", "pg"]]
+    for s in (schemes()[sid] for sid in V1_SCHEMES):
         assert [v["id"] for v in s["versions"]] == ["school", "college"]
         levels = [lvl for v in s["versions"] for lvl in v["course_levels"]]
         assert sorted(levels) == sorted(["class_11_12", "diploma", "ug", "pg"])  # each level in exactly one version
@@ -166,9 +214,10 @@ def test_every_quote_is_really_in_the_saved_official_text():
 
 
 def test_saved_sources_are_official_and_dated():
+    drafts = {p.stem for p in (ROOT / "rules" / "drafts").glob("*.yaml")}  # texts saved by the drafting tool
     for src in load_sources():
         assert is_official_url(src.source_url)
-        assert set(src.schemes) <= set(schemes())
+        assert set(src.schemes) <= set(schemes()) | drafts, src.source_url
 
 
 def test_rule_file_validation_refuses_unofficial_or_unsure_values(tmp_path):
@@ -425,3 +474,173 @@ def test_rule_specific_depends_text_is_used():
     help_ta = condition_text(next(c for c in r["conditions"] if c["result"] == "unknown"), "ta")["help"]
     assert "அரசு உதவி பெறும் பள்ளிகள் இல்லை" in help_ta
     assert "👉" in static_explanation(r, "en")
+
+
+# ---------- Tamizh Pudhalvan (Milestone 2, reviewed 9 Dec 2026) ----------
+
+def pudhalvan(**changes):
+    """(overall, {code: [(result, reason), ...]}) for a boy in UG, plus the given answers."""
+    answers = {"course_level": "ug", "gender": "male", **changes}
+    r = check_eligibility(schemes()["tamizh_pudhalvan"], answers)
+    by_code: dict = {}
+    for c in r["conditions"]:
+        by_code.setdefault(c["code"], []).append((c["result"], c["reason"]))
+    return r["result"], by_code
+
+
+@pytest.mark.parametrize("medium", ["tamil", "english"])
+def test_pudhalvan_government_school_any_medium_only_the_medium_is_unknown(medium):
+    overall, c = pudhalvan(govt_school_6_12="government", medium_of_instruction=medium)
+    assert overall == "unknown"
+    assert c["govt_school_6_12"] == [("eligible", None)] and c["gender"] == [("eligible", None)]
+    assert c["institution_and_medium"] == [("unknown", "needs_confirmation")]  # R3: Gazette vs newer pages
+
+
+def test_pudhalvan_aided_tamil_medium_is_eligible():
+    overall, c = pudhalvan(govt_school_6_12="aided", medium_of_instruction="tamil")
+    assert overall == "eligible"
+    assert c["govt_school_6_12"] == [("eligible", None)]  # R1 never excludes aided Tamil-medium students
+    assert c["institution_and_medium"] == [("eligible", None)]
+
+
+def test_pudhalvan_aided_english_medium_is_not_eligible():
+    overall, c = pudhalvan(govt_school_6_12="aided", medium_of_instruction="english")
+    assert overall == "not_eligible" and c["institution_and_medium"] == [("not_eligible", None)]
+
+
+def test_pudhalvan_private_school_is_not_eligible_unless_transgender():
+    overall, c = pudhalvan(govt_school_6_12="no", medium_of_instruction="english")
+    assert overall == "not_eligible" and c["govt_school_6_12"] == [("not_eligible", None)]
+    overall, c = pudhalvan(gender="transgender", govt_school_6_12="no", medium_of_instruction="english")
+    assert overall == "unknown"
+    assert c == {"course_level": [("eligible", None)], "gender": [("unknown", "needs_confirmation")]}
+
+
+def test_pudhalvan_girls_rte_and_pg():
+    assert pudhalvan(gender="female", govt_school_6_12="government")[0] == "not_eligible"
+    overall, c = pudhalvan(govt_school_6_12="rte_then_government")
+    assert overall == "unknown" and c["govt_school_6_12"] == [("unknown", "needs_confirmation")]  # R4
+    overall, c = pudhalvan(course_level="pg", govt_school_6_12="aided", medium_of_instruction="tamil")
+    assert overall == "unknown" and c["course_level"] == [("unknown", "needs_confirmation")]  # PG: never "no"
+    for level in ("iti", "diploma"):
+        assert pudhalvan(course_level=level, govt_school_6_12="aided", medium_of_instruction="tamil")[0] == "eligible"
+
+
+def test_pudhalvan_medium_not_asked_yet_gives_unknown_not_a_guess():
+    """The page doesn't ask the medium yet (Milestone 4): an aided-school boy gets "unknown", never "eligible"."""
+    overall, c = pudhalvan(govt_school_6_12="aided")
+    assert overall == "unknown" and c["institution_and_medium"] == [("unknown", "answer_missing")]
+
+
+# ---------- First Generation Graduate fee concession (reviewed 10 Dec 2026) ----------
+
+def first_grad(**changes):
+    answers = {"course_level": "ug", "first_graduate": "yes", "admitted_via_counselling": "yes",
+               "course_stream": "engineering", **changes}
+    r = check_eligibility(schemes()["first_graduate_fee_concession"], answers)
+    return r["result"], {c["code"]: (c["result"], c["reason"]) for c in r["conditions"]}
+
+
+def test_first_graduate_engineering_counselling_is_eligible():
+    overall, c = first_grad()
+    assert overall == "eligible" and set(c) == {"first_graduate", "admitted_via_counselling", "course_stream"}
+    assert "seat_quota" not in c  # replaced by the counselling question
+
+
+@pytest.mark.parametrize("change,code", [({"first_graduate": "no"}, "first_graduate"),
+                                         ({"admitted_via_counselling": "no"}, "admitted_via_counselling"),
+                                         ({"course_stream": "arts_science"}, "course_stream"),
+                                         ({"course_stream": "Medical"}, "course_stream")])
+def test_first_graduate_each_rule_can_say_no(change, code):
+    overall, c = first_grad(**change)
+    assert overall == "not_eligible" and c[code] == ("not_eligible", None)
+
+
+def test_first_graduate_unanswered_questions_are_unknown_and_other_levels_not_covered():
+    overall, c = first_grad(admitted_via_counselling=None, course_stream=None)
+    assert overall == "unknown"
+    assert c["admitted_via_counselling"] == c["course_stream"] == ("unknown", "answer_missing")
+    assert first_grad(course_level="pg")[1] == {"course_level": ("unknown", "not_covered")}
+
+
+def test_normalise_counselling_and_stream():
+    a = normalise({"admitted_via_counselling": " YES ", "course_stream": "Engineering"})
+    assert (a["admitted_via_counselling"], a["course_stream"]) == ("yes", "engineering")
+
+
+# ---------- Higher Education Special Scholarship (reviewed 10 Dec 2026) ----------
+
+def higher_ed(**changes):
+    """(overall, {code: [(result, reason), ...]}) for an SC UG student in a paid hostel of a government college."""
+    answers = {"course_level": "ug", "community": "SC", "annual_income": 200000, "college_type": "government",
+               "hostel_type": "paid_college_hostel", **changes}
+    r = check_eligibility(schemes()["higher_education_special_scholarship"], answers)
+    by_code: dict = {}
+    for c in r["conditions"]:
+        by_code.setdefault(c["code"], []).append((c["result"], c["reason"]))
+    return r["result"], by_code
+
+
+@pytest.mark.parametrize("changes", [{}, {"community": "ST"}, {"course_level": "pg", "college_type": "aided"},
+                                     {"course_level": "diploma"}, {"annual_income": 250000}])
+def test_higher_ed_eligible(changes):
+    assert higher_ed(**changes)[0] == "eligible"
+
+
+@pytest.mark.parametrize("hostel", ["government_hostel", "day_scholar"])
+def test_higher_ed_government_hostel_or_day_scholar_is_not_eligible(hostel):
+    overall, c = higher_ed(hostel_type=hostel)
+    assert overall == "not_eligible" and c["hostel_type"] == [("not_eligible", None)]
+
+
+def test_higher_ed_hostel_unanswered_is_unknown():
+    overall, c = higher_ed(hostel_type=None)
+    assert overall == "unknown" and c["hostel_type"] == [("unknown", "answer_missing")]
+
+
+@pytest.mark.parametrize("changes,code", [({"annual_income": 250001}, "income"),
+                                         ({"college_type": "self_financing"}, "college_type"),
+                                         ({"community": "MBC"}, "community")])
+def test_higher_ed_each_rule_can_say_no(changes, code):
+    overall, c = higher_ed(**changes)
+    assert overall == "not_eligible" and ("not_eligible", None) in c[code]
+
+
+def test_higher_ed_christian_adi_dravidar():
+    """BC on the certificate + Christian Adi Dravidar = eligible; BC and not = not eligible; unanswered = unknown."""
+    assert higher_ed(community="BC", christian_adi_dravidar="yes") == (
+        "eligible", {"course_level": [("eligible", None)], "community": [("eligible", None)],
+                     "income": [("eligible", None)], "hostel_type": [("eligible", None)],
+                     "college_type": [("eligible", None)]})
+    overall, c = higher_ed(community="BC", christian_adi_dravidar="no")
+    assert overall == "not_eligible" and c["community"] == [("not_eligible", None)]
+    overall, c = higher_ed(community="BC")
+    assert overall == "unknown" and c["community"] == [("unknown", "answer_missing")]
+
+
+def test_christian_adi_dravidar_is_a_follow_up_of_bc_only():
+    assert normalise({"community": "SC", "christian_adi_dravidar": "yes"})["christian_adi_dravidar"] is None
+    assert normalise({"community": "BC", "christian_adi_dravidar": " Yes "})["christian_adi_dravidar"] == "yes"
+    # an SC student who also says "yes" is judged by the SC rule only
+    assert higher_ed(christian_adi_dravidar="yes")[1]["community"] == [("eligible", None)]
+
+
+def test_higher_ed_iti_is_unknown_not_not_eligible():
+    overall, c = higher_ed(course_level="iti")
+    assert overall == "unknown" and c["course_level"] == [("unknown", "needs_confirmation")]
+
+
+# ---------- Pre-Matric for SC students, classes 9-10 (reviewed 10 Dec 2026; browse_only) ----------
+
+def sc_prematric(**changes):
+    answers = {"course_level": "class_9_10", "community": "SC", "annual_income": 250000, **changes}
+    r = check_eligibility(schemes()["sc_prematric_9_10"], answers)
+    return r["result"], {c["code"]: (c["result"], c["reason"]) for c in r["conditions"]}
+
+
+def test_sc_prematric_rules():
+    assert sc_prematric()[0] == "eligible"
+    for changes, code in [({"community": "ST"}, "community"), ({"annual_income": 250001}, "income")]:
+        overall, c = sc_prematric(**changes)
+        assert overall == "not_eligible" and c[code] == ("not_eligible", None)
+    assert sc_prematric(course_level="class_11_12")[1] == {"course_level": ("unknown", "not_covered")}

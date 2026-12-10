@@ -33,9 +33,13 @@ CHECKS = ("one_of", "max", "max_else_unknown", "no_limit", "not_offered", "not_a
 NUMBER_CHECKS = ("max", "max_else_unknown")
 COURSE_LEVELS = STUDENT_LEVELS  # the page still asks only class_11_12 / diploma / ug / pg
 ANSWER_FIELDS = ("course_level", "govt_school_6_12", "college_type", "first_graduate", "ug_course", "seat_quota",
-                 "gender", "community", "annual_income")
+                 "gender", "community", "annual_income",
+                 # Milestone 2: read by the engine; the page doesn't ask them yet (missing -> "unknown")
+                 "school_type", "class_number", "medium_of_instruction", "hostel_type",
+                 "admitted_via_counselling", "course_stream", "christian_adi_dravidar")
 # Follow-up questions: kept only when their parent answer makes them relevant (the page shows them only then).
-FOLLOW_UPS = {"ug_course": ("course_level", "ug"), "seat_quota": ("college_type", "self_financing")}
+FOLLOW_UPS = {"ug_course": ("course_level", "ug"), "seat_quota": ("college_type", "self_financing"),
+              "christian_adi_dravidar": ("community", "BC")}
 REQUIRED_KEYS = ("code", "field", "check", "value", "source_url", "source_quote", "source_type", "verified_on",
                  "status")
 
@@ -209,6 +213,12 @@ def normalise(answers: dict) -> dict:
     for field, (parent, needed) in FOLLOW_UPS.items():  # e.g. no "4-year course" answer for a diploma student
         if out[parent] != needed:
             out[field] = None
+    if isinstance(out["class_number"], str):  # "9" -> 9 (the rule files use whole numbers)
+        out["class_number"] = int(out["class_number"]) if out["class_number"].isdigit() else None
+    for key in ("school_type", "medium_of_instruction", "hostel_type", "admitted_via_counselling", "course_stream",
+                "christian_adi_dravidar"):
+        if out[key]:
+            out[key] = out[key].lower()
     income = out["annual_income"]
     if isinstance(income, str):
         digits = "".join(c for c in income if c.isdigit())

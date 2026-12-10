@@ -11,10 +11,12 @@ from dataclasses import dataclass
 ASK_USER = "ask_user"
 
 STUDENT_LEVELS = ("class_1_5", "class_6_8", "class_9_10", "class_11_12", "iti", "diploma", "ug", "pg")
+# School levels: students there are usually under 18, so a scheme only for them is browse-only (no uploads).
+SCHOOL_LEVELS = tuple(level for level in STUDENT_LEVELS if level.startswith("class_"))
 
 # Document codes a scheme may list in documents_required.
 DOC_CODES = ("aadhaar", "community", "income", "marksheet", "school_tc", "bank_passbook", "bonafide",
-             "first_graduate_certificate", "disability_certificate", "nativity", "photo")
+             "first_graduate_certificate", "disability_certificate", "nativity", "photo", "hostel_proof")
 # The documents our app can read (Phase 2 extraction). Only these may be "checkable".
 READABLE_DOCS = ("aadhaar", "community", "income", "marksheet")
 # Never uploaded: bank details are sensitive and we can't check them, so we only remind.
@@ -40,6 +42,18 @@ PROFILE_FIELDS: dict[str, ProfileField] = {
     "ug_course": ProfileField(("degree_3yr", "professional_4yr"), ASK_USER),
     "first_graduate": ProfileField(("yes", "no"), ASK_USER),
     "disability": ProfileField(("yes", "no"), ASK_USER),
+    # The exact class (1-12) for rules like "Class 3 to Class 8", which the student_level groups can't express.
+    "class_number": ProfileField(tuple(range(1, 13)), ASK_USER),
+    "medium_of_instruction": ProfileField(("tamil", "english", "other"), ASK_USER),
+    # Where the student lives: some schemes are only for PAID college hostels (not free government hostels).
+    "hostel_type": ProfileField(("paid_college_hostel", "government_hostel", "day_scholar"), ASK_USER),
+    # Follow-up, asked only when community = BC and a scheme needs it (Christian Adi Dravidar students hold a BC
+    # community certificate). Like every answer, it is never stored.
+    "christian_adi_dravidar": ProfileField(("yes", "no"), ASK_USER),
+    # Seat through TNEA single-window counselling (question text: app/web/texts.py "counselling_label").
+    "admitted_via_counselling": ProfileField(("yes", "no"), ASK_USER),
+    # Which kind of course, for rules like "all Engineering Colleges" (texts.py "course_stream_label").
+    "course_stream": ProfileField(("engineering", "arts_science", "medical", "law", "other"), ASK_USER),
 }
 
 FIELD_NAMES = tuple(PROFILE_FIELDS)

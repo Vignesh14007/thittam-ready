@@ -11,14 +11,17 @@ from app.rag.store import load_sources
 from app.schemes import catalog
 from app.schemes.catalog import (CatalogError, all_schemes, get_scheme, how_to_apply_steps, load_catalog, load_file,
                                  schemes_by_category, to_engine)
-from app.schemes.schema import STEP_LABELS
+from pydantic import ValidationError
+
+from app.schemes.schema import STEP_LABELS, Scheme
 from app.web.texts import TEXTS
 from app.schemes.profile_fields import ASK_USER, PROFILE_FIELDS, READABLE_DOCS, ask_user_fields, fields_from
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules"
 TAMIL = re.compile(f"[{chr(0x0B80)}-{chr(0x0BFF)}]")
-IDS = {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn"}
+IDS = {"bc_mbc_dnc_postmatric", "sc_st_postmatric", "pudhumai_penn", "tamizh_pudhalvan",
+       "first_graduate_fee_concession", "higher_education_special_scholarship", "sc_prematric_9_10"}
 
 
 def raw(scheme_id: str = "pudhumai_penn") -> dict:
@@ -32,7 +35,7 @@ def write(tmp_path: Path, data: dict) -> Path:
 
 
 def citations(s) -> list:
-    """Every quote in a scheme: conditions (+ also_in), benefits, documents, how to apply, deadline."""
+    """Every quote in a scheme: conditions (+ also_in), benefits, documents, how to apply, deadline, notes."""
     out = []
     for v in s.who:
         for c in v.conditions:
@@ -42,6 +45,7 @@ def citations(s) -> list:
     out += s.benefits_sources + s.documents_sources + s.how_to_apply.sources
     if s.deadline:
         out.append(s.deadline)
+    out += s.notes
     return out
 
 
@@ -230,7 +234,16 @@ def test_where_each_profile_field_comes_from():
     assert fields_from("income") == ["annual_family_income"]
     assert fields_from("marksheet") == ["student_level"]
     assert set(ask_user_fields()) == {"school_type", "govt_school_6_12", "college_type", "seat_quota", "ug_course",
-                                      "first_graduate", "disability"}
+                                      "first_graduate", "disability", "class_number", "medium_of_instruction",
+                                      "hostel_type", "admitted_via_counselling", "course_stream",
+                                      "christian_adi_dravidar"}
+    assert PROFILE_FIELDS["admitted_via_counselling"].values == ("yes", "no")
+    assert PROFILE_FIELDS["course_stream"].values == ("engineering", "arts_science", "medical", "law", "other")
+    assert PROFILE_FIELDS["class_number"].values == tuple(range(1, 13))
+    assert PROFILE_FIELDS["medium_of_instruction"].values == ("tamil", "english", "other")
+    assert PROFILE_FIELDS["hostel_type"].values == ("paid_college_hostel", "government_hostel", "day_scholar")
+    assert PROFILE_FIELDS["christian_adi_dravidar"].values == ("yes", "no")
+    assert "stays_in_hostel" not in PROFILE_FIELDS  # replaced by hostel_type
     assert all(f.from_document in (*READABLE_DOCS, ASK_USER) for f in PROFILE_FIELDS.values())
 
 
@@ -298,12 +311,18 @@ def ids(schemes) -> set:
 
 def test_schemes_by_category():
     assert ids(schemes_by_category()) == IDS
-    assert ids(schemes_by_category(level="school")) == {"bc_mbc_dnc_postmatric", "sc_st_postmatric"}
-    assert ids(schemes_by_category(level="iti_diploma")) == IDS
+    assert ids(schemes_by_category(level="school")) == {"bc_mbc_dnc_postmatric", "sc_st_postmatric",
+                                                         "sc_prematric_9_10"}
+    assert ids(schemes_by_category(level="iti_diploma")) == IDS - {"first_graduate_fee_concession",
+                                                                   "sc_prematric_9_10"}
+    assert ids(schemes_by_category(group="first_graduate")) == {"first_graduate_fee_concession"}
     assert ids(schemes_by_category(group="girls")) == {"pudhumai_penn"}
-    assert ids(schemes_by_category(group="sc_st", level="college")) == {"sc_st_postmatric"}
-    assert ids(schemes_by_category(benefit_type="monthly_support")) == {"pudhumai_penn"}
-    assert ids(schemes_by_category(benefit_type="hostel")) == {"bc_mbc_dnc_postmatric"}
+    assert ids(schemes_by_category(group="sc_st", level="college")) == {"sc_st_postmatric",
+                                                                        "higher_education_special_scholarship"}
+    assert ids(schemes_by_category(benefit_type="monthly_support")) == {"pudhumai_penn", "tamizh_pudhalvan"}
+    assert ids(schemes_by_category(group="all")) == {"tamizh_pudhalvan"}
+    assert ids(schemes_by_category(benefit_type="hostel")) == {"bc_mbc_dnc_postmatric",
+                                                                "higher_education_special_scholarship"}
     assert ids(schemes_by_category(group="girls", benefit_type="exam_fee")) == set()
     assert ids(schemes_by_category(group="minority")) == set()  # a real category with no scheme yet
 
@@ -321,3 +340,148 @@ def test_paused_schemes_are_hidden_unless_asked(monkeypatch):
     monkeypatch.setattr(catalog, "default_catalog", lambda: paused)
     assert ids(schemes_by_category(group="girls")) == set()
     assert ids(schemes_by_category(group="girls", include_paused=True)) == {"pudhumai_penn"}
+
+
+# ---------- mode (browse_only / browse_and_check) and drafts ----------
+
+def school_only(data: dict) -> dict:
+    """pudhumai_penn turned into a scheme only for school students (class 9-10)."""
+    data = copy.deepcopy(data)
+    data["who"] = [data["who"][0] | {"student_levels": ["class_9_10"]}]
+    data.update(level="school", categories=data["categories"] | {"level": ["school"]})
+    return data
+
+
+def test_existing_schemes_offer_the_check():
+    browse_only = {"first_graduate_fee_concession", "sc_prematric_9_10"}
+    assert {s.id for s in all_schemes() if s.mode == "browse_only"} == browse_only
+    assert all(catalog.can_check(sid) for sid in IDS - browse_only)
+    assert not catalog.can_check("first_graduate_fee_concession")
+    assert not catalog.can_check("no_such_scheme")
+
+
+def test_scheme_only_for_school_students_must_be_browse_only(tmp_path):
+    """School students are usually under 18: DPDP needs verifiable parental consent, so no upload / check."""
+    data = school_only(raw())
+    with pytest.raises(CatalogError, match="mode: a scheme only for school students"):
+        load_file(write(tmp_path, data))
+    data["mode"] = "browse_only"
+    with pytest.raises(CatalogError, match="every document is reminder_only"):  # still has checkable documents
+        load_file(write(tmp_path, data))
+    data["documents_required"] = [{"doc": d["doc"], "use": "reminder_only"} for d in data["documents_required"]]
+    assert load_file(write(tmp_path, data)).mode == "browse_only"
+
+
+def test_mode_is_required_and_fixed(tmp_path):
+    data = copy.deepcopy(raw())
+    data["mode"] = "check_only"
+    with pytest.raises(CatalogError, match="mode"):
+        load_file(write(tmp_path, data))
+    data.pop("mode")
+    with pytest.raises(CatalogError, match="mode"):
+        load_file(write(tmp_path, data))
+
+
+def test_browse_only_scheme_is_never_checked(monkeypatch):
+    """POST /api/report (known_scheme) refuses a browse_only scheme even though its rules load."""
+    from app.agent import graph
+    real = load_catalog()
+    browse = {**real, "pudhumai_penn": real["pudhumai_penn"].model_copy(update={"mode": "browse_only"})}
+    monkeypatch.setattr(catalog, "default_catalog", lambda: browse)
+    assert not catalog.can_check("pudhumai_penn")
+    assert not graph.known_scheme("pudhumai_penn")
+    assert graph.known_scheme("sc_st_postmatric")
+
+
+def test_drafts_are_never_loaded(tmp_path):
+    rules = tmp_path / "rules"
+    (rules / "drafts").mkdir(parents=True)
+    write(rules, raw())
+    draft = copy.deepcopy(raw("sc_st_postmatric")) | {"draft": True, "drafted_by": "ai"}
+    write(rules / "drafts", draft)
+    assert set(load_catalog(rules)) == {"pudhumai_penn"}  # rules/drafts/ is not read
+    # a draft copied into rules/ by mistake is refused, not loaded
+    write(rules, draft)
+    with pytest.raises(CatalogError, match="sc_st_postmatric.yaml: still a draft"):
+        load_catalog(rules)
+
+
+def test_the_real_catalog_ignores_rules_drafts():
+    assert set(load_catalog()) == IDS
+    assert all(not s.draft for s in all_schemes())
+
+
+def test_ai_drafted_condition_is_allowed_after_review(tmp_path):
+    data = copy.deepcopy(raw()) | {"drafted_by": "ai"}
+    _cond(data, 1, 0)["drafted_by"] = "ai"
+    assert load_file(write(tmp_path, data)).drafted_by == "ai"
+    _cond(data, 1, 0)["drafted_by"] = "gemini"
+    with pytest.raises(CatalogError, match="drafted_by"):
+        load_file(write(tmp_path, data))
+
+
+# ---------- latest_update (a newer official document shown next to the main page) ----------
+
+def test_latest_update_is_shown_with_its_date():
+    lu = get_scheme("tamizh_pudhalvan").latest_update
+    assert lu.as_of == "2026-27" and lu.source_url.endswith("swwe_e_pn_2026_27.pdf")
+    assert get_scheme("tamizh_pudhalvan").sources[0].endswith("230_Ex_II_1_2024.pdf")  # the Gazette is the main page
+    assert get_scheme("pudhumai_penn").latest_update is None  # optional
+
+
+def test_latest_update_must_be_one_of_the_sources(tmp_path):
+    data = copy.deepcopy(raw("tamizh_pudhalvan"))
+    data["latest_update"]["source_url"] = "https://tnsocialwelfare.tn.gov.in/other-page"
+    with pytest.raises(CatalogError, match="latest_update.source_url must be one of"):
+        load_file(write(tmp_path, data))
+    data["latest_update"].pop("as_of")
+    with pytest.raises(CatalogError, match="as_of"):
+        load_file(write(tmp_path, data))
+
+
+def test_new_questions_have_english_and_tamil_text():
+    for lang in ("en", "ta"):
+        t = TEXTS[lang]
+        assert t["counselling_label"] and t["course_stream_label"]
+        assert set(t["course_streams"]) == set(PROFILE_FIELDS["course_stream"].values)
+    assert "TNEA" in TEXTS["en"]["counselling_label"] and TAMIL.search(TEXTS["ta"]["counselling_label"])
+    assert all(TAMIL.search(v) for v in TEXTS["ta"]["course_streams"].values())
+
+
+def test_first_graduate_benefit_rows_are_quoted_as_written():
+    s = get_scheme("first_graduate_fee_concession")
+    quotes = [c.source_quote for c in s.benefits_sources]
+    for row in ("1 Government Government 2000", "2 Government Aided Govt. Aided 4000 Self-Financing 25000",
+                "3 Self-Financing Non-Accredited 25000 Accredited 27500",
+                "4 Anna University Non Self-Financing 12000 Self-Financing 20000",
+                "5 CECRI, Karaikudi Govt. of India 15000", "6 Handloom Govt. of India 8000"):
+        assert row in quotes
+    assert len(s.benefits_en) == len(s.benefits_ta) == 7
+
+
+# ---------- notes (official remarks that are not rules) ----------
+
+def test_notes_are_never_verified_and_quotes_are_checked():
+    s = get_scheme("higher_education_special_scholarship")
+    assert [n.source_type for n in s.notes] == ["scanned_ocr"]
+    assert all(n.status == "needs_confirmation" for n in s.notes)
+    bad = raw("higher_education_special_scholarship")
+    bad["notes"][0]["status"] = "verified"
+    with pytest.raises(ValidationError):
+        Scheme.model_validate(bad)
+
+
+def test_hostel_proof_is_reminder_only_and_no_photo():
+    s = get_scheme("higher_education_special_scholarship")
+    docs = {d.doc: d.use for d in s.documents_required}
+    assert docs["hostel_proof"] == "reminder_only" and "photo" not in docs
+    assert s.mode == "browse_and_check" and s.documents_status == "needs_confirmation"
+
+
+def test_sc_prematric_is_browse_only_with_notes_and_contact_step():
+    s = get_scheme("sc_prematric_9_10")
+    assert s.mode == "browse_only" and not catalog.can_check("sc_prematric_9_10")
+    assert all(d.use == "reminder_only" for d in s.documents_required)
+    assert s.how_to_apply.step_labels == [None, "contact"]
+    assert len(s.notes) == 2 and all(n.status == "needs_confirmation" for n in s.notes)
+    assert s.benefits_en[2].startswith("As per national guidelines")

@@ -40,11 +40,18 @@ async def embed(texts: list[str], api_key: str, model: str, task: str = "RETRIEV
     return vectors
 
 
-async def generate_json(prompt: str, api_key: str, model: str) -> str:
-    """Ask Gemini for a JSON answer; returns the raw JSON text."""
-    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2}}
-    async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+async def generate_json(prompt: str, api_key: str, model: str, temperature: float = 0.2, schema: dict | None = None,
+                        timeout: float = TIMEOUT_S) -> str:
+    """Ask Gemini for a JSON answer; returns the raw JSON text.
+
+    schema: a JSON Schema the answer must follow (structured output). The scheme drafting tool uses this with
+    temperature 0; the explanations keep the defaults.
+    """
+    config = {"responseMimeType": "application/json", "temperature": temperature}
+    if schema is not None:
+        config["responseJsonSchema"] = schema
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": config}
+    async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(f"{BASE_URL}/{model}:generateContent", json=body, headers={"x-goog-api-key": api_key})
         r.raise_for_status()  # 429 (free-tier limit) also lands here -> the caller falls back
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]

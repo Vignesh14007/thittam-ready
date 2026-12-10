@@ -1,0 +1,134 @@
+# Pre-Matric Scholarship, Component 1: SC students in classes 9-10 (Adi Dravidar and Tribal Welfare Department).
+# Drafted by scripts/draft_scheme.py (Gemini) on 10 Dec 2026, reviewed by V on 10 Dec 2026: all three AI rules
+# approved. School students (under 18), so browse_only: no upload, no document check. See rules/sources.md.
+# Component 2 (children of parents in hazardous jobs) is NOT modelled: parent occupation is sensitive.
+id: sc_prematric_9_10
+drafted_by: ai
+name_en: "Pre-Matric Scholarship for SC students (Classes 9–10)"
+name_ta: "9 மற்றும் 10 ஆம் வகுப்பு பயிலும் தலித் மாணாக்கர்களுக்கான மேட்ரிக்குக்கு முந்தைய உதவித்தொகை"  # copied from tnadw
+name_ta_source: official
+department_en: "Adi Dravidar and Tribal Welfare Department"
+department_ta: "ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நலத்துறை"
+department_ta_source: translated
+level: school
+status: active
+mode: browse_only   # school-only scheme: users are under 18 (DPDP parental consent)
+catalog_verified_on: "2026-12-10"
+sources:  # the first one is the main page
+  - https://tnadw.tn.gov.in/scholarships/prematric
+  - https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf
+
+categories:
+  level: [school]
+  group: [sc_st]
+  benefit_type: [scholarship]
+
+benefits_en:
+  - "Day Scholar: Rs. 3,500/- per annum (classes IX-X)"
+  - "Hosteller: Rs. 7,000/- per annum (classes IX-X)"
+  - "As per national guidelines: a 10% extra allowance for students with disabilities (Divyang)."
+benefits_ta:
+  - "தினசரி மாணவர்: ஆண்டுக்கு ரூ. 3,500/- (9–10 ஆம் வகுப்பு)"
+  - "விடுதி மாணவர்: ஆண்டுக்கு ரூ. 7,000/- (9–10 ஆம் வகுப்பு)"
+  - "தேசிய வழிகாட்டுதல்களின்படி: மாற்றுத்திறனாளி மாணவர்களுக்கு 10% கூடுதல் உதவித்தொகை."
+benefits_ta_source: [translated, translated, translated]
+benefits_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/prematric
+    source_quote: "Day Scholar (per annum) Hosteller (per annum) Component-1 Rs. 3,500/- class (IX-X) Rs. 7,000/- class (IX-X)"
+    source_type: typed
+  - source_url: https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf
+    source_quote: "In addition, a 10% extra allowance shall be given to Divyang (Disabled) students."
+    source_type: typed
+
+# The page's list for Component 1 (Parent occupation proof is for Component 2 only). All reminder_only.
+documents_required:
+  - {doc: community, use: reminder_only}
+  - {doc: income, use: reminder_only}
+  - {doc: marksheet, use: reminder_only}
+  - {doc: bank_passbook, use: reminder_only}
+  - {doc: aadhaar, use: reminder_only}
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/prematric
+    source_quote: "Community Certificate Income Certificate (Component-1) Parent occupation proof (Component-2) Previous year mark sheet Bank passbook copy Aadhaar card"
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  portal_url: null   # the page names the "Postmatric Scholarship Portal" (even for pre-matric) but gives no address
+  steps_en:
+    - "Apply online through the Postmatric Scholarship Portal."
+    - "Headmaster of the School / District Adi Dravidar & Tribal Welfare Officer."
+  steps_ta:
+    - "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை வலைதளத்தில் (Postmatric Scholarship Portal) இணையவழியாக விண்ணப்பிக்கவும்."
+    # Copied from tnadw: the official Tamil contact line.
+    - "பள்ளித் தலைமை ஆசிரியர் / மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர்."
+  steps_ta_source: [translated, official]
+  step_labels: [null, contact]
+  sources:
+    - source_url: https://tnadw.tn.gov.in/scholarships/prematric
+      source_quote: "Apply online through the Postmatric Scholarship Portal."
+      source_type: typed
+    - source_url: https://tnadw.tn.gov.in/scholarships/prematric
+      source_quote: "Headmaster of the School / District Adi Dravidar & Tribal Welfare Officer."
+      source_type: typed
+
+# deadline: none found on any official page.
+
+# Not rules (the engine never reads notes). From the national guidelines (2021-22 to 2025-26).
+notes:
+  - text_en: "No scholarship for the same class a second time: if a student repeats a class, that year is not paid again."
+    text_ta: "ஒரே வகுப்புக்கு இரண்டாம் முறை உதவித்தொகை இல்லை: மாணவர் ஒரு வகுப்பை மீண்டும் படித்தால், அந்த ஆண்டுக்கு மீண்டும் வழங்கப்படாது."
+    text_ta_source: translated
+    source_url: https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf
+    source_quote: "Scholarship for studying in any class will be available for only one year. If a student has to repeat a class, she / he would not get scholarship for that class for a second (or subsequent) year."
+    source_type: typed
+    status: needs_confirmation
+  - text_en: "Only one scholarship at a time for classes 1–10: if you get another one, choose one and tell the head of your school."
+    text_ta: "1–10 ஆம் வகுப்புக்கு ஒரே நேரத்தில் ஒரு உதவித்தொகை மட்டுமே: வேறொன்று கிடைத்தால், ஒன்றைத் தேர்ந்தெடுத்து பள்ளித் தலைமை ஆசிரியரிடம் தெரிவிக்கவும்."
+    text_ta_source: translated
+    source_url: https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf
+    source_quote: "A scholarship holder under this scheme will not hold any other educational scholarship for the purpose of studying in class I to X."
+    source_type: typed
+    status: needs_confirmation
+
+who:
+  - id: school
+    label_en: "School (Class 9–10)"
+    label_ta: "பள்ளி (9–10 ஆம் வகுப்பு)"
+    label_ta_source: translated
+    student_levels: [class_9_10]
+    conditions:
+      # C1 (AI draft, approved).
+      - code: course_level
+        field: student_level
+        check: one_of
+        value: [class_9_10]
+        source_url: https://tnadw.tn.gov.in/scholarships/prematric
+        source_quote: "Component-1: Pre-matric scholarship for SC students studying in IX-X standard."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # C2 (AI draft, approved): SC only (ST students: separate scheme, see rules/sources.md).
+      - code: community
+        field: community
+        check: one_of
+        value: [SC]
+        source_url: https://tnadw.tn.gov.in/scholarships/prematric
+        source_quote: "Component-1: SC students studying IX and X Std in recognized schools, parent/guardian annual income up to Rs.2.50 lakh"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # C3 (AI draft, approved).
+      - code: income
+        field: annual_family_income
+        check: max
+        value: 250000
+        source_url: https://tnadw.tn.gov.in/scholarships/prematric
+        source_quote: "Component-1: SC students studying IX and X Std in recognized schools, parent/guardian annual income up to Rs.2.50 lakh"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai

@@ -1,7 +1,7 @@
 source_url: https://bcw.tn.gov.in/sub_page/8
 fetched_on: 2026-12-05
 title: BC, MBC & Minorities Welfare Dept - Scholarship Schemes
-schemes: bc_mbc_dnc_postmatric
+schemes: bc_mbc_dnc_postmatric, pm_yasasvi_prematric
 method: web page, converted to plain text (menus removed)
 ---
 Pre-matric scholarship scheme

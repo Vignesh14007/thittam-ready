@@ -1,0 +1,121 @@
+# First Generation Graduate tuition fee concession (engineering colleges, through single-window counselling).
+# Drafted by scripts/draft_scheme.py (Gemini) on 9 Dec 2026, then reviewed by V on 10 Dec 2026: the AI's first-graduate
+# rule was approved; its seat-quota rule was replaced by the counselling and engineering rules below (no drafted_by).
+# browse_only: nothing in this scheme can be read by our document check, and counselling students are often under 18.
+# The official page gives NO income or community condition, so there is none here. See rules/sources.md.
+id: first_graduate_fee_concession
+drafted_by: ai
+name_en: "First Generation Graduate Tuition Fee Concession"
+name_ta: "முதல் தலைமுறை பட்டதாரி கல்விக் கட்டணச் சலுகை"
+name_ta_source: translated
+department_en: "Directorate of Technical Education"
+department_ta: "தொழில்நுட்பக் கல்வி இயக்ககம்"
+department_ta_source: translated
+level: college
+status: active
+mode: browse_only   # browse_only | browse_and_check
+catalog_verified_on: "2026-12-10"
+sources:
+  - https://dte.tn.gov.in/schemes-engineering-students
+
+categories:
+  level: [college]
+  group: [first_graduate]
+  benefit_type: [fee_waiver]
+
+# The table rows, with the labels exactly as the official page writes them (not interpreted).
+benefits_en:
+  - "Tuition fee concession per year, by engineering college and category:"
+  - "Government – Government: Rs.2,000"
+  - "Government Aided – Govt. Aided: Rs.4,000; Self-Financing: Rs.25,000"
+  - "Self-Financing – Non-Accredited: Rs.25,000; Accredited: Rs.27,500"
+  - "Anna University – Non Self-Financing: Rs.12,000; Self-Financing: Rs.20,000"
+  - "CECRI, Karaikudi – Govt. of India: Rs.15,000"
+  - "Handloom – Govt. of India: Rs.8,000"
+benefits_ta:
+  - "பொறியியல் கல்லூரி மற்றும் பிரிவு வாரியாக ஆண்டுக்கான கல்விக் கட்டணச் சலுகை:"
+  - "அரசு – அரசு: ரூ.2,000"
+  - "அரசு உதவி பெறும் – அரசு உதவி: ரூ.4,000; சுயநிதி: ரூ.25,000"
+  - "சுயநிதி – அங்கீகாரம் (Accreditation) இல்லாதவை: ரூ.25,000; அங்கீகாரம் பெற்றவை: ரூ.27,500"
+  - "அண்ணா பல்கலைக்கழகம் – சுயநிதி அல்லாதவை: ரூ.12,000; சுயநிதி: ரூ.20,000"
+  - "CECRI, காரைக்குடி – இந்திய அரசு: ரூ.15,000"
+  - "கைத்தறி (Handloom) – இந்திய அரசு: ரூ.8,000"
+benefits_ta_source: translated
+benefits_sources:
+  - source_url: https://dte.tn.gov.in/schemes-engineering-students
+    source_quote: "FIRST GENERATION GRADUATE TUITION FEE CONCESSION CURRENTLY APPLICABLE PER ANNUM No. Engineering Colleges Category Amount / Year (In Rupees)"
+    source_type: typed
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "1 Government Government 2000", source_type: typed}
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "2 Government Aided Govt. Aided 4000 Self-Financing 25000", source_type: typed}
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "3 Self-Financing Non-Accredited 25000 Accredited 27500", source_type: typed}
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "4 Anna University Non Self-Financing 12000 Self-Financing 20000", source_type: typed}
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "5 CECRI, Karaikudi Govt. of India 15000", source_type: typed}
+  - {source_url: https://dte.tn.gov.in/schemes-engineering-students, source_quote: "6 Handloom Govt. of India 8000", source_type: typed}
+  - source_url: https://dte.tn.gov.in/schemes-engineering-students
+    source_quote: "The college to which candidate is allotted should provide tuition fee concession as per norms and collect only the balance fee prescribed."
+    source_type: typed
+
+documents_required:
+  - {doc: first_graduate_certificate, use: reminder_only}   # the "No Graduate" certificate
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://dte.tn.gov.in/schemes-engineering-students
+    source_quote: "To avail tuition fee concession applicable for First Generation Graduates, students have to obtain the “No Graduate” certificate issued by the competent Revenue authority and the same should be submitted at the time of counselling."
+    source_type: typed
+
+how_to_apply:
+  channel: college_nodal
+  portal_url: null
+  steps_en:
+    - "Get the \"No Graduate\" certificate from the competent Revenue authority."
+    - "Submit it at the time of counselling. The college you are allotted gives the concession and collects only the balance fee."
+  steps_ta:
+    - "உரிய வருவாய்த் துறை அதிகாரியிடமிருந்து \"பட்டதாரி இல்லை\" சான்றிதழைப் பெறவும்."
+    - "கலந்தாய்வின் போது அதைச் சமர்ப்பிக்கவும். உங்களுக்கு ஒதுக்கப்பட்ட கல்லூரி கட்டணச் சலுகையை வழங்கி, மீதமுள்ள கட்டணத்தை மட்டுமே வசூலிக்கும்."
+  steps_ta_source: translated
+  sources:
+    - source_url: https://dte.tn.gov.in/schemes-engineering-students
+      source_quote: "To avail tuition fee concession applicable for First Generation Graduates, students have to obtain the “No Graduate” certificate issued by the competent Revenue authority and the same should be submitted at the time of counselling."
+      source_type: typed
+    - source_url: https://dte.tn.gov.in/schemes-engineering-students
+      source_quote: "The college to which candidate is allotted should provide tuition fee concession as per norms and collect only the balance fee prescribed."
+      source_type: typed
+
+# deadline: none on the official page.
+
+who:
+  - id: college
+    label_en: "Engineering college (UG, first year or direct second year)"
+    label_ta: "பொறியியல் கல்லூரி (இளநிலை, முதலாம் ஆண்டு அல்லது நேரடி இரண்டாம் ஆண்டு)"
+    label_ta_source: translated
+    student_levels: [ug]
+    conditions:
+      # C1 (AI draft, approved)
+      - code: first_graduate
+        field: first_graduate
+        check: one_of
+        value: ["yes"]
+        source_url: https://dte.tn.gov.in/schemes-engineering-students
+        source_quote: "To avail tuition fee concession applicable for First Generation Graduates, students have to obtain the “No Graduate” certificate issued by the competent Revenue authority and the same should be submitted at the time of counselling."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      - code: admitted_via_counselling
+        field: admitted_via_counselling
+        check: one_of
+        value: ["yes"]
+        source_url: https://dte.tn.gov.in/schemes-engineering-students
+        source_quote: "tuition fee concession to First Generation Graduate students admitted in First Year and Direct Second Year in all Engineering Colleges in the State through Single Window Counselling."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+      - code: course_stream
+        field: course_stream
+        check: one_of
+        value: [engineering]
+        source_url: https://dte.tn.gov.in/schemes-engineering-students
+        source_quote: "First Generation Graduate students admitted in First Year and Direct Second Year in all Engineering Colleges in the State"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified

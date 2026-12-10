@@ -17,3 +17,5 @@ node_modules
 package.json
 package-lock.json
 scripts
+rules/drafts
+certs

@@ -14,6 +14,7 @@ department_ta: "ஆதிதிராவிடர் மற்றும் ப�
 department_ta_source: translated
 level: both
 status: active
+mode: browse_and_check   # browse_only | browse_and_check (school-only schemes must be browse_only)
 catalog_verified_on: "2026-12-05"
 sources:  # the first one is the main page
   - https://tnadw.tn.gov.in/scholarships/postmatric

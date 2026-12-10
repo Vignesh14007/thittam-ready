@@ -31,6 +31,7 @@ from langgraph.graph import END, START, StateGraph  # noqa: E402  (must come aft
 from app.agent.final_report import build_report
 from app.config import get_settings
 from app.eligibility.engine import check_eligibility, default_schemes
+from app.schemes.catalog import can_check
 from app.extract.cloud_ocr import LOW_CONFIDENCE, cloud_allowed, improve_with_cloud
 from app.extract.pipeline import DocResult, read_masked
 from app.matching.compare import agreement, check_dob, check_gender, check_names, make_docs
@@ -223,8 +224,9 @@ CHECK_GRAPH = build_check_graph()
 
 
 def known_scheme(scheme_id: str) -> bool:
-    """Both rule loaders must know it (document rules + eligibility rules come from the same YAML)."""
-    return scheme_id in default_rules() and scheme_id in default_schemes()
+    """Both rule loaders must know it (document rules + eligibility rules come from the same YAML), and the scheme
+    must offer the document check (browse_only schemes, e.g. for under-18 school students, never do)."""
+    return scheme_id in default_rules() and scheme_id in default_schemes() and can_check(scheme_id)
 
 
 async def run_check(documents: list[dict], scheme_id: str, answers: dict, want_explanation: bool = True,

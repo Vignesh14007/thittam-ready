@@ -15,6 +15,7 @@ department_ta: "பிற்படுத்தப்பட்டோர், ம�
 department_ta_source: translated
 level: both
 status: active
+mode: browse_and_check   # browse_only | browse_and_check (school-only schemes must be browse_only)
 catalog_verified_on: "2026-12-05"
 sources:  # the first one is the main page
   - https://bcw.tn.gov.in/sub_page/8

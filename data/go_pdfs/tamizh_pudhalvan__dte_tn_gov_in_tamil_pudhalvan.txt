@@ -1,0 +1,52 @@
+source_url: https://dte.tn.gov.in/tamil-pudhalvan
+fetched_on: 2026-12-09
+title: DIRECTORATE OF TECHNICAL EDUCATION
+schemes: tamizh_pudhalvan
+method: web page, converted to plain text (scripts/fetch_official.py)
+---
+Title
+×
+Screen Reader Access
+×
+The website complies with World Wide Web Consortium (W3C) Web Content Accessibility Guidelines (WCAG) 2.0 level AA. This will enable people with visual impairments access the website using assistive technologies, such as screen readers. The information of the website is accessible with different screen readers, such as JAWS, NVDA, SAFA, Supernova and Window-Eyes.
+Sl. No.
+Screen Reader
+Website
+Free/ Commercial
+1
+Non Visual Desktop Access (NVDA)
+http://www.nvda-project.org/
+(External website that opens in a new window)
+Free
+2
+JAWS
+http://www.freedomscientific.com
+(External website that opens in a new window)
+Commercial
+3
+Window-Eyes
+http://www.gwmicro.com
+(External website that opens in a new window)
+Commercial
+4
+System Access To Go
+http://www.satogo.com/
+(External website that opens in a new window)
+Free
+5
+WebAnywhere
+http://webinsight.cs.washington.edu/
+(External website that opens in a new window)
+Free
+PDF Viewer
+Tamil Pudhalvan - Engineering, polytechnic
+This scheme provides monthly financial assistance to male students from government schools pursuing higher education.
+Encourages boys from low-income families to continue education instead of dropping out for jobs.
+Reduces financial burden on families, ensuring students can afford tuition, books, and other college expenses.
+Beneficiaries - Tamil Pudhalvan Scheme
+Category
+2025-26
+Engineering Students Benefited
+67,836
+Polytechnic Students Benefited
+57,486

@@ -9,6 +9,8 @@ answers "unknown") or leave it out.
 
 Example to copy from: `rules/sc_st_postmatric.yaml` (short) or `rules/bc_mbc_dnc_postmatric.yaml` (many rules).
 
+**Faster way (Milestone 2): let the drafting tool write a first draft**, then review it (Step 6 below).
+
 ---
 
 ## Step 1: find the official source
@@ -54,6 +56,7 @@ department_en: "..."
 department_ta: "..."
 level: college                 # school | college | both
 status: active                 # active | paused (paused schemes are hidden when browsing)
+mode: browse_and_check         # browse_only | browse_and_check (see "mode" below)
 catalog_verified_on: "2026-12-05"   # the date you fetched and checked the official text
 sources:                       # official pages; the FIRST one is the main page shown to users
   - https://example.tn.gov.in/scheme
@@ -123,9 +126,23 @@ who:                           # eligibility: one "version" per group of student
 | `ug_course` | degree_3yr, professional_4yr | asked |
 | `first_graduate` | yes, no | asked |
 | `disability` | yes, no | asked |
+| `class_number` | 1 to 12 (a whole number) | asked |
+| `medium_of_instruction` | tamil, english, other | asked |
+| `hostel_type` | paid_college_hostel, government_hostel, day_scholar | asked |
+| `admitted_via_counselling` | yes, no | asked |
+| `course_stream` | engineering, arts_science, medical, law, other | asked |
+| `christian_adi_dravidar` | yes, no | asked only when community = BC (a follow-up) |
 
-Note: the eligibility engine doesn't read `school_type` or `disability` yet, so a verified rule (or any
-`when` / `unless`) that uses them is refused for now. A later milestone adds them.
+Note: the eligibility engine reads every field except `disability`, so a verified rule (or any `when` /
+`unless`) that uses `disability` is refused for now. The page doesn't ask `school_type`, `class_number`,
+`medium_of_instruction`, `hostel_type`, `admitted_via_counselling`, `course_stream` or `christian_adi_dravidar` yet, so a rule on them answers "unknown" until it does.
+
+**`mode`:**
+- `browse_only`: the site shows who the scheme is for, the document checklist and how to apply, but offers no
+  upload or check. **A scheme only for school students (every student level is `class_...`) must be
+  `browse_only`**: those users are under 18, and DPDP needs verifiable parental consent for them. A
+  browse_only scheme has only `reminder_only` documents. The tests enforce both rules.
+- `browse_and_check`: the full document check is offered too (18+ users only, as on the rest of the site).
 
 **Checks:** `one_of` (value is a list), `max` (value is a number, "not more than"), `max_else_unknown`,
 `no_limit`, `not_offered`, `not_asked` (we don't ask this yet, so the answer is always "unknown"; `field: null`).
@@ -134,7 +151,7 @@ Note: the eligibility engine doesn't read `school_type` or `disability` yet, so 
 `when: {community: [BC]}`. `null` in the list means "not answered".
 
 **Documents:** aadhaar, community, income, marksheet, school_tc, bank_passbook, bonafide,
-first_graduate_certificate, disability_certificate, nativity, photo.
+first_graduate_certificate, disability_certificate, nativity, photo, hostel_proof.
 - `checkable` = the app reads and checks it. Only aadhaar, community, income and marksheet can be checkable.
 - `reminder_only` = we only remind the user. **`bank_passbook` is always `reminder_only`**: bank details are
   never uploaded.
@@ -185,3 +202,31 @@ The app checks every scheme file at start-up too, so a broken file stops the ser
 
 So the explanations can quote the new G.O. text, re-run the one-time ingest: `python -m app.rag.ingest`
 (see `DEPLOY.md`).
+
+## Step 6: the drafting tool (AI first draft, a person decides)
+
+```bash
+python -m scripts.draft_scheme --id my_new_scheme --url https://dept.tn.gov.in/scheme-page [--url https://...pdf]
+```
+
+What it does:
+1. Refuses any URL that isn't `*.gov.in` (redirects too). Fetches each page / PDF and saves its text to
+   `data/go_pdfs/<id>__<page>.txt` with the header above. PDFs use their text layer; only a scan is OCR'd
+   (method says OCR). A URL that is already saved is reused, so existing quotes stay valid.
+   Certificates are always checked. If a government server forgets its intermediate certificate, the tool
+   downloads it (AIA link), checks the full chain with `openssl verify` and keeps it in
+   `certs/gov_in_extra_chain.pem`. Only a host named in `UNVERIFIED_TLS_HOSTS` (empty) may skip the check,
+   and its file header then says `tls: certificate not verified`.
+2. Sends only that public text to Gemini (temperature 0, JSON that must follow our scheme schema), with strict
+   rules: only the given text, exact quotes, leave out anything unclear, only the allowed words.
+3. Validates with the schema; if it fails, sends the errors back **once**; if it fails again, it stops.
+4. Drops every condition / citation whose quote isn't word for word in the saved text (and numbers not in
+   their own quote, portal addresses not in the text, deadlines without a real quote) and lists them.
+   Tamil marked `official` that isn't word for word in the text becomes `translated`.
+5. Forces every condition to `status: needs_confirmation` with `drafted_by: ai`, `documents_status:
+   needs_confirmation`, `draft: true`, and `mode: browse_only` for school-only schemes.
+6. Writes `rules/drafts/<id>.yaml` and prints a review checklist (one line per condition: value, quote, URL).
+
+`rules/drafts/` is never loaded, and a file with `draft: true` is refused even inside `rules/`. To publish:
+check each line against the official page, set approved conditions to `verified`, remove `draft: true`,
+add the sources to `rules/sources.md`, move the file to `rules/`, then run `pytest` and the evals.

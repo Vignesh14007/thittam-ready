@@ -1,6 +1,8 @@
 """Scheme catalog v2: every scheme is one YAML file in rules/, checked against app/schemes/schema.py.
 
 Adding a scheme = adding a YAML file (see docs/ADDING_A_SCHEME.md), no code.
+Drafts (rules/drafts/, written by scripts/draft_scheme.py) are never loaded: only rules/*.yaml is read, and a
+file still marked `draft: true` is refused even if someone copies it into rules/.
 
 Loading checks, in order: valid YAML -> the Pydantic schema (unknown keys, fields, categories, doc codes,
 non-official URLs) -> file name == id -> the eligibility engine's own safety rules (OCR numbers, EN + TA
@@ -43,6 +45,8 @@ def load_file(path: Path) -> Scheme:
     except ValidationError as e:
         lines = [f"  {_where(err['loc'])}: {err['msg']}" for err in e.errors()]
         raise CatalogError(f"{path.name}: {len(lines)} problem(s)\n" + "\n".join(lines)) from None
+    if scheme.draft:
+        raise CatalogError(f"{path.name}: still a draft (draft: true). Review it, then remove the draft flag")
     if scheme.id != path.stem:
         raise CatalogError(f"{path.name}: id {scheme.id!r} must match the file name ({path.stem!r})")
     try:
@@ -71,6 +75,12 @@ def all_schemes() -> list[Scheme]:
 
 def get_scheme(scheme_id: str) -> Scheme | None:
     return default_catalog().get(scheme_id)
+
+
+def can_check(scheme_id: str) -> bool:
+    """Is the document check offered? browse_only schemes (e.g. school students under 18) only show information."""
+    scheme = get_scheme(scheme_id)
+    return scheme is not None and scheme.mode == "browse_and_check"
 
 
 def schemes_by_category(level: str | None = None, group: str | None = None, benefit_type: str | None = None,

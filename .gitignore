@@ -14,3 +14,4 @@ eval/test_cases/*.jpg
 eval/test_cases/answers.json
 CLAUDE.md
 node_modules/
+rules/drafts/

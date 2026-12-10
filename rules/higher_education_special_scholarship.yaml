@@ -1,0 +1,183 @@
+# Higher Education Special Scholarship (Adi Dravidar and Tribal Welfare Department).
+# Drafted by scripts/draft_scheme.py (Gemini) on 10 Dec 2026, then reviewed by V on 10 Dec 2026: community, income,
+# hostel and college-type rules approved (hostel rule rewritten for the new hostel_type question); the ITI rule
+# and the Christian Adi Dravidar rule were added by hand. See rules/sources.md.
+id: higher_education_special_scholarship
+drafted_by: ai
+name_en: "Higher Education Special Scholarship"
+name_ta: "உயர்கல்வி சிறப்பு உதவித்தொகை"
+name_ta_source: translated
+department_en: "Adi Dravidar and Tribal Welfare Department"
+department_ta: "ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நலத்துறை"
+department_ta_source: translated
+level: college
+status: active
+mode: browse_and_check   # college students only (18+ box on the page)
+catalog_verified_on: "2026-12-10"
+sources:  # the first one is the main page
+  - https://tnadw.tn.gov.in/scholarships/higher-education-special
+  - https://tnadw.tn.gov.in/downloads/higher-education-go-19.pdf
+  - https://tnadw.tn.gov.in/downloads/higher-education-go-17.pdf
+
+categories:
+  level: [college, iti_diploma]
+  group: [sc_st]
+  benefit_type: [scholarship, hostel]
+
+# Both Tamil sentences are copied from the official Tamil paragraph on the main page.
+benefits_en:
+  - "Rs.7,500/- per annum for degree / polytechnic courses"
+  - "Rs.8,000/- per annum for post-graduate / professional courses"
+benefits_ta:
+  - "பட்டப் படிப்பு / பாலிடெக்னிக் படிப்புகளுக்கு ஆண்டுக்கு ரூ.7,500/-"
+  - "முதுகலை / தொழில்முறை படிப்புகளுக்கு ஆண்டுக்கு ரூ.8,000/-"
+benefits_ta_source: [official, official]
+benefits_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+    source_quote: "Rs.7,500/- per annum for degree / polytechnic courses, and Rs.8,000/- per annum for post-graduate / professional courses."
+    source_type: typed
+
+# The official list: Community, Hostel residence proof, Bonafide, Income, Bank account details. No photo.
+documents_required:
+  - {doc: community, use: checkable}
+  - {doc: income, use: checkable}
+  - {doc: bonafide, use: reminder_only}
+  - {doc: hostel_proof, use: reminder_only}
+  - {doc: bank_passbook, use: reminder_only}
+documents_status: needs_confirmation
+documents_sources:
+  - source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+    source_quote: "Required Documents Community Certificate Hostel residence proof Bonafide certificate Income Certificate Bank account details"
+    source_type: typed
+
+how_to_apply:
+  channel: online_portal
+  portal_url: null   # the page names the "Postmatric Scholarship Portal" but gives no *.gov.in address
+  steps_en:
+    - "Apply online through the Postmatric Scholarship Portal."
+    - "Principal / District Adi Dravidar & Tribal Welfare Officer / Project Officer (Tribal Welfare) / Director, Adi Dravidar Welfare, Chennai-5 / Director, Tribal Welfare, Chennai-5."
+  steps_ta:
+    - "போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை வலைதளத்தில் (Postmatric Scholarship Portal) இணையவழியாக விண்ணப்பிக்கவும்."
+    # Copied from tnadw: the official Tamil contact list.
+    - "முதல்வர்கள் / மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர் / திட்ட அலுவலர் (பழங்குடியினர் நலம்) / இயக்குநர், ஆதிதிராவிடர் நலம், சென்னை-5 / இயக்குநர், பழங்குடியினர் நலம், சென்னை-5."
+  steps_ta_source: [translated, official]
+  step_labels: [null, contact]
+  sources:
+    - source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+      source_quote: "Apply online through the Postmatric Scholarship Portal."
+      source_type: typed
+    - source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+      source_quote: "Principal / District Adi Dravidar & Tribal Welfare Officer / Project Officer (Tribal Welfare) / Director, Adi Dravidar Welfare, Chennai-5 / Director, Tribal Welfare, Chennai-5."
+      source_type: typed
+
+# deadline: none found on any official page.
+
+# Not a rule (the engine never reads notes): G.O. 19 is a scan, so this stays to confirm.
+notes:
+  - text_en: "G.O. 19 says that for students who joined from 2017-18, this scholarship is considered only after the Post-Matric Scholarship is given."
+    text_ta: "2017-18 முதல் சேர்ந்த மாணவர்களுக்கு, போஸ்ட் மெட்ரிக் கல்வி உதவித்தொகை வழங்கிய பின்னரே இந்த உதவித்தொகை கருதப்படும் என அரசாணை 19 கூறுகிறது."
+    text_ta_source: translated
+    source_url: https://tnadw.tn.gov.in/downloads/higher-education-go-19.pdf
+    source_quote: "2017-18ஆம் கல்வியாண்டில் புதியதாக சேர்க்கப்பட்டு பயின்று வரும் மாணவ/ மாணவியருக்கு Post Matric Scholarship வழங்கிய பின்னரே தகுதிக்கேற்ப சிறப்பு உதவி தொகை வழங்கிட கருத வேண்டும்."
+    source_type: scanned_ocr
+    status: needs_confirmation
+
+who:
+  - id: college
+    label_en: "College (ITI / Diploma / UG / PG)"
+    label_ta: "கல்லூரி (ஐடிஐ / டிப்ளமோ / இளநிலை / முதுநிலை)"
+    label_ta_source: translated
+    student_levels: [iti, diploma, ug, pg]
+    conditions:
+      # Degree, polytechnic (diploma), post-graduate and professional courses are named.
+      - code: course_level
+        field: student_level
+        unless: {student_level: [iti]}
+        check: one_of
+        value: [diploma, ug, pg]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "Rs.7,500/- per annum for degree / polytechnic courses, and Rs.8,000/- per annum for post-graduate / professional courses."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+      # ITI is not named anywhere: unknown, not "not eligible".
+      - code: course_level
+        field: student_level
+        when: {student_level: [iti]}
+        check: one_of
+        value: [iti]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "Rs.7,500/- per annum for degree / polytechnic courses, and Rs.8,000/- per annum for post-graduate / professional courses."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: needs_confirmation
+        conflict: >-
+          The page names degree, polytechnic, post-graduate and professional courses. ITI courses are not
+          mentioned (neither included nor excluded).
+        depends_en: >-
+          It depends on whether ITI courses count as higher education for this scheme (the official page names
+          only degree, polytechnic, PG and professional courses).
+        depends_ta: >-
+          இத்திட்டத்தில் ஐடிஐ படிப்புகள் உயர்கல்வியாகக் கருதப்படுமா என்பதைப் பொறுத்தது (அதிகாரப்பூர்வ பக்கத்தில்
+          பட்டப்படிப்பு, பாலிடெக்னிக், முதுநிலை மற்றும் தொழில்முறை படிப்புகள் மட்டுமே உள்ளன).
+        depends_ta_source: translated
+
+      # C1 (AI draft, approved): Adi Dravidar (SC) / Scheduled Tribe (ST) ...
+      - code: community
+        field: community
+        unless: {community: [BC]}
+        check: one_of
+        value: [SC, ST]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "For Adi Dravidar / Scheduled Tribe / Christian Adi Dravidar students staying in paid hostels (not government hostels) while pursuing higher education."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+      # ... or Christian Adi Dravidar (BC on the community certificate). Asked only when community = BC.
+      - code: community
+        field: christian_adi_dravidar
+        when: {community: [BC]}
+        check: one_of
+        value: ["yes"]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "For Adi Dravidar / Scheduled Tribe / Christian Adi Dravidar students staying in paid hostels (not government hostels) while pursuing higher education."
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+
+      # C2 (AI draft, approved).
+      - code: income
+        field: annual_family_income
+        check: max
+        value: 250000
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "Parent / Guardian annual income should not exceed Rs.2.50 lakh"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C3 (AI draft, approved, rewritten for hostel_type): paid college hostel only.
+      - code: hostel_type
+        field: hostel_type
+        check: one_of
+        value: [paid_college_hostel]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "Students should be staying in paid college hostels"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai
+
+      # C4 (AI draft, approved).
+      - code: college_type
+        field: college_type
+        check: one_of
+        value: [government, aided]
+        source_url: https://tnadw.tn.gov.in/scholarships/higher-education-special
+        source_quote: "Studying in a recognised Government / Aided higher education institution"
+        source_type: typed
+        verified_on: "2026-12-10"
+        status: verified
+        drafted_by: ai

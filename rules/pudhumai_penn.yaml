@@ -14,6 +14,7 @@ department_ta: "சமூக நலன் மற்றும் மகளிர�
 department_ta_source: translated
 level: college  # the school version below only says "not offered" (college students only)
 status: active
+mode: browse_and_check   # browse_only | browse_and_check (school-only schemes must be browse_only)
 catalog_verified_on: "2026-12-05"
 sources:  # the first one is the main page
   - https://tnsocialwelfare.tn.gov.in/ta/node/6617

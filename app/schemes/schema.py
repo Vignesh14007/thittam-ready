@@ -11,7 +11,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 from app.eligibility.engine import CHECKS, NUMBER_CHECKS, SOURCE_TYPES, STATUSES, is_official_url
 from app.schemes.profile_fields import DOC_CODES, FIELD_NAMES, NEVER_UPLOADED, PROFILE_FIELDS, READABLE_DOCS, \
-    STUDENT_LEVELS
+    SCHOOL_LEVELS, STUDENT_LEVELS
 
 # ---------- fixed lists ----------
 
@@ -25,6 +25,11 @@ TA_SOURCES = ("official", "translated")
 # A label shown before a how-to-apply step. Only the code is in the YAML; the EN/TA words are in app/web/texts.py
 # (key "step_label_<code>"), so an official quote can stay exactly as written.
 STEP_LABELS = ("contact",)
+# browse_only = show who it's for, the documents and how to apply, but no upload or check (users under 18: DPDP
+# needs verifiable parental consent for them). browse_and_check = the full document check is offered too.
+MODES = ("browse_only", "browse_and_check")
+# Who wrote a part: "ai" = drafted by scripts/draft_scheme.py (Gemini), then reviewed by a person.
+DRAFTED_BY = ("ai",)
 
 FieldName = Literal[FIELD_NAMES]
 StudentLevel = Literal[STUDENT_LEVELS]
@@ -80,6 +85,7 @@ class Condition(Strict):
     depends_en: str | None = None
     depends_ta: str | None = None
     depends_ta_source: TaSource | None = None
+    drafted_by: Literal[DRAFTED_BY] | None = None
 
     @model_validator(mode="after")
     def _values_are_known(self):
@@ -162,6 +168,24 @@ class Deadline(Strict):
     source_quote: Text
 
 
+class LatestUpdate(Strict):
+    """A newer official document shown next to the main page (e.g. the latest policy note), with its date."""
+    source_url: OfficialUrl
+    title_en: Text
+    title_ta: Text
+    title_ta_source: TaSource
+    as_of: Text  # the date or period printed on the document, e.g. "2026-27" (never a guess)
+
+
+class Note(Citation):
+    """An official remark that is NOT a rule (the engine never reads it), e.g. an order about the order of
+    payments. Always needs_confirmation: shown as "to confirm", never used to decide eligibility."""
+    text_en: Text
+    text_ta: Text
+    text_ta_source: TaSource
+    status: Literal["needs_confirmation"]
+
+
 # ---------- one scheme ----------
 
 class Scheme(Strict):
@@ -174,6 +198,10 @@ class Scheme(Strict):
     department_ta_source: TaSource
     level: Literal["school", "college", "both"]
     status: Literal["active", "paused"]
+    mode: Literal[MODES]
+    # draft: true = written by the drafting tool and not reviewed yet. The catalog refuses to load it.
+    draft: bool = False
+    drafted_by: Literal[DRAFTED_BY] | None = None
     categories: Categories
     who: list[Version] = Field(min_length=1)
     # One text, or a list of sentences (same order in English and Tamil) when their ta_source differs.
@@ -188,6 +216,8 @@ class Scheme(Strict):
     how_to_apply: HowToApply
     deadline: Deadline | None = None
     sources: list[OfficialUrl] = Field(min_length=1)  # the first one is the main page (shown as the official link)
+    latest_update: LatestUpdate | None = None
+    notes: list[Note] = Field(default_factory=list)  # official remarks that are not rules (never verified)
     catalog_verified_on: dt.date
 
     @model_validator(mode="after")
@@ -208,4 +238,11 @@ class Scheme(Strict):
         college = bool({"college", "iti_diploma"} & set(self.categories.level))
         if (school, college) != (self.level in ("school", "both"), self.level in ("college", "both")):
             raise ValueError(f"level {self.level!r} doesn't match categories.level {self.categories.level}")
+        if self.latest_update is not None and self.latest_update.source_url not in self.sources:
+            raise ValueError("latest_update.source_url must be one of the scheme's sources")
+        if self.mode == "browse_and_check" and set(levels) <= set(SCHOOL_LEVELS):
+            raise ValueError("mode: a scheme only for school students (under 18) must be browse_only "
+                             "(DPDP: under-18 data needs verifiable parental consent)")
+        if self.mode == "browse_only" and any(d.use == "checkable" for d in self.documents_required):
+            raise ValueError("mode: a browse_only scheme has no document check, so every document is reminder_only")
         return self

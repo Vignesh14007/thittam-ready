@@ -1,0 +1,54 @@
+source_url: https://tnadw.tn.gov.in/scholarships/prematric
+fetched_on: 2026-12-10
+title: Pre-Matric Scholarship Scheme — Government of Tamil Nadu
+schemes: sc_prematric_9_10
+method: web page, converted to plain text (scripts/fetch_official.py)
+---
+GOVERNMENT OF TAMIL NADU
+Skip to Main Content
+|
+|
+|
+English
+தமிழ்
+Scholarship Details
+Full eligibility, required documents and how to apply
+Pre-Matric Scholarship Scheme
+Up to ₹8,000 / year (Hosteller)
+About the Scheme
+Following two components are merged together and implemented as a single scheme from the year 2022-2023. Component-1: Pre-matric scholarship for SC students studying in IX-X standard. Component-2: Pre-matric scholarship for the children of parents / guardians engaged in unclean and hazardous occupations such as scavenging, tanning, flaying and waste picking.
+பின்வரும் இரண்டு கூறுகள் இணைக்கப்பட்டு, 2022-2023 ஆம் ஆண்டு முதல் ஒரே திட்டமாக செயல்படுத்தப்படுகிறது. கூறு-1: 9 மற்றும் 10 ஆம் வகுப்பு பயிலும் தலித் மாணாக்கர்களுக்கான மேட்ரிக்குக்கு முந்தைய உதவித்தொகை. கூறு-2: தூய்மையற்ற மற்றும் ஆபத்தான தொழில்களில் ஈடுபட்டுள்ள பெற்றோர் / பாதுகாவலரின் குழந்தைகளுக்கான மேட்ரிக்குக்கு முந்தைய உதவித்தொகை.
+Rates of Scholarships / Components
+Rates of Scholarships payable for the Components are:
+Day Scholar (per annum)
+Hosteller (per annum)
+Component-1
+Rs. 3,500/- class (IX-X)
+Rs. 7,000/- class (IX-X)
+Component-2
+Rs. 3,500/- class (I-X)
+Rs. 8,000/- class (III-X)
+Eligibility Conditions
+Component-1: SC students studying IX and X Std in recognized schools, parent/guardian annual income up to Rs.2.50 lakh
+Component-2: Students studying I to X Std in recognized schools, irrespective of caste, religion or income – either parent must be engaged in occupations prone to health hazards (scavenging, tanning, flaying, waste picking)
+Required Documents
+Community Certificate
+Income Certificate (Component-1)
+Parent occupation proof (Component-2)
+Previous year mark sheet
+Bank passbook copy
+Aadhaar card
+Contact Person
+Headmaster of the School / District Adi Dravidar & Tribal Welfare Officer.
+பள்ளித் தலைமை ஆசிரியர் / மாவட்ட ஆதிதிராவிடர் மற்றும் பழங்குடியினர் நல அலுவலர்.
+How to Apply
+Apply online through the Postmatric Scholarship Portal.
+Postmatric Scholarship Portal
+Downloads
+Pre-Matric Scholarship – Component I & II Guidelines
+Download
+Similar Scholarships
+Post-Matric Scholarship Scheme
+Higher Education Special Scholarship
+Overseas Scholarship Scheme
+Incentive for Full Time PhD Scholars
