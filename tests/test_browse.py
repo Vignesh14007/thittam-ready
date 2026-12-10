@@ -279,8 +279,21 @@ def test_who_line_shows_gender_and_community_only_when_certain():
 def test_home_has_two_entry_points(client, lang):
     text = client.get(f"/?lang={lang}").text
     b = TEXTS[lang]["browse"]
-    assert f'href="/schemes?lang={lang}" id="browse-link"' in text and b["home_browse"] in text
+    assert f'href="/schemes?lang={lang}" id="browse-link"' in text
     assert 'href="#step1" id="check-link"' in text and b["home_check"] in text
+
+
+@pytest.mark.parametrize("lang, label", [("en", "🔎 Browse schemes ({n})"), ("ta", "🔎 திட்டங்களைப் பார்க்க ({n})")])
+def test_home_browse_button_counts_schemes_from_the_catalog(client, lang, label, monkeypatch):
+    assert TEXTS[lang]["browse"]["home_browse"] == label
+    n = sum(s.status == "active" for s in all_schemes())
+    button = client.get(f"/?lang={lang}").text.split('id="browse-link"')[1].split("</a>")[0]
+    assert label.replace("{n}", str(n)) in button and "{n}" not in button
+    # N follows the catalog: one scheme fewer -> the button says so
+    from app.web import routes
+    monkeypatch.setattr(routes, "all_schemes", lambda: all_schemes()[1:])
+    button = client.get(f"/?lang={lang}").text.split('id="browse-link"')[1].split("</a>")[0]
+    assert label.replace("{n}", str(n - 1)) in button
 
 
 # ---------- Tamil word for transgender: திருநர் everywhere ----------
@@ -380,3 +393,67 @@ def test_robots_points_to_sitemap(client):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
     assert "Sitemap: http://testserver/sitemap.xml" in r.text
     assert "Disallow: /api/" in r.text and "User-agent: *" in r.text
+
+
+# ---------- text keys never clash with dict methods (Jinja reads t.clear as dict.clear) ----------
+
+DICT_METHODS = {name for name in dir(dict) if not name.startswith("_")}  # clear, items, keys, values, get, ...
+
+
+def _all_key_paths(node, path=""):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield f"{path}.{k}", k
+            yield from _all_key_paths(v, f"{path}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _all_key_paths(v, f"{path}[{i}]")
+
+
+def test_no_text_key_is_a_dict_method_name():
+    assert {"clear", "items", "keys", "values", "get", "update", "pop", "copy", "setdefault"} <= DICT_METHODS
+    clashes = [path for lang, texts in TEXTS.items() for path, key in _all_key_paths(texts, lang) if key in DICT_METHODS]
+    assert clashes == []
+
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_schemes_page_never_shows_a_python_method(client, lang):
+    for url in (f"/schemes?lang={lang}", f"/schemes?lang={lang}&level=college", f"/schemes?lang={lang}&q=zzzz"):
+        page = client.get(url).text
+        assert "built-in method" not in page and "<bound method" not in page
+    filtered = html.unescape(client.get(f"/schemes?lang={lang}&level=college").text)
+    assert TEXTS[lang]["browse"]["clear_filters"] in filtered
+
+
+# ---------- honest heading: "Schemes we've checked (N)" + request a scheme ----------
+
+@pytest.mark.parametrize("lang, heading, title", [
+    ("en", "Schemes we've checked ({n})", "Tamil Nadu student schemes we've checked ({n}) | Thittam Ready"),
+    ("ta", "நாங்கள் சரிபார்த்த திட்டங்கள் ({n})", "நாங்கள் சரிபார்த்த தமிழ்நாடு மாணவர் திட்டங்கள் ({n}) | Thittam Ready"),
+])
+def test_heading_counts_checked_schemes_from_the_catalog(client, lang, heading, title):
+    n = str(sum(s.status == "active" for s in all_schemes()))
+    for url in (f"/schemes?lang={lang}", f"/schemes?lang={lang}&level=school"):  # filters don't change N
+        page = html.unescape(client.get(url).text)
+        assert f">{heading.replace('{n}', n)}</h1>" in page
+        assert f"<title>{title.replace('{n}', n)}</title>" in page
+        desc = page.split('<meta name="description" content="')[1].split('"')[0]
+        assert desc == TEXTS[lang]["browse"]["seo_list_description"].replace("{n}", n) and n in desc
+        assert len(desc) <= 160
+    assert "All schemes" not in html.unescape(client.get(f"/schemes?lang={lang}").text)
+
+
+@pytest.mark.parametrize("lang", ["en", "ta"])
+def test_request_a_scheme_link(client, lang):
+    from app.config import get_settings
+    b = TEXTS[lang]["browse"]
+    page = html.unescape(client.get(f"/schemes?lang={lang}").text)
+    more = page.split('id="more-coming"')[1].split("</p>")[0]
+    assert b["more_coming"] in more and b["request_link"] in more
+    assert f'href="mailto:{get_settings().grievance_email}?subject=Scheme%20request"' in more
+
+
+def test_request_texts():
+    assert TEXTS["en"]["browse"]["more_coming"] == "More schemes are being added. Don't see yours?"
+    assert TEXTS["en"]["browse"]["request_link"] == "Request a scheme."
+    assert TEXTS["en"]["browse"]["request_subject"] == TEXTS["ta"]["browse"]["request_subject"] == "Scheme request"

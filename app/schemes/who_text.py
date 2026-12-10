@@ -170,7 +170,7 @@ def _values(field_name: str, values, w: dict) -> str:
         if len(nums) > 1 and nums == list(range(nums[0], nums[-1] + 1)):
             return w["class_range"].format(a=nums[0], b=nums[-1])
         return _join_words([w["class_one"].format(a=n) for n in nums], w)
-    labels = w["values"].get(field_name, {})
+    labels = w["value_labels"].get(field_name, {})
     return _join_words([labels.get(v, str(v)) for v in values], w)
 
 
@@ -259,7 +259,7 @@ def who_line(scheme: Scheme, lang: str) -> str:
             if any(name in it.when and not set(it.when[name]) <= allowed for it in items if it.status == "verified"):
                 blocked.add(name)
     parts = [w["line_levels"].format(v="; ".join(labels_ok))] if labels_ok else []
-    labels = {"gender": t["genders"], "community": w["values"]["community"]}
+    labels = {"gender": t["genders"], "community": w["value_labels"]["community"]}
     for name, values in picked.items():
         if values and name not in blocked:
             parts.append(w["line_" + name].format(v=", ".join(labels[name].get(x, x) for x in

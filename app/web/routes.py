@@ -4,7 +4,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Annotated, Literal
-from urllib.parse import urlencode, urlparse
+from urllib.parse import quote, urlencode, urlparse
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -62,7 +62,8 @@ def _render(request: Request, name: str, lang: str, page: str, toggle_query: str
 
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request, lang: str = "en"):
-    return _render(request, "index.html", lang, "/")
+    # The browse button shows how many schemes we've checked (every active scheme in the catalog).
+    return _render(request, "index.html", lang, "/", checked_count=len(browse()))
 
 
 @router.get("/privacy", response_class=HTMLResponse)
@@ -120,8 +121,15 @@ async def schemes_page(request: Request, lang: str = "en", level: str = "", grou
               "benefit": " ".join(_text(s.benefits_ta if ta else s.benefits_en))}
              for s in browse(level, group, benefit, q)]
     chosen = {k: v for k, v in (("level", level), ("group", group), ("benefit", benefit), ("q", q)) if v}
+    checked = str(len(browse()))  # every active scheme in the catalog, whatever the filters
+    b = t["browse"]
+    request_mail = "mailto:" + get_settings().grievance_email + "?" + urlencode(
+        {"subject": b["request_subject"]}, quote_via=quote)
     return _render(request, "schemes.html", lang, "/schemes",
-                   toggle_query=urlencode(chosen) + "&" if chosen else "", meta_description=t["browse"]["intro"],
+                   toggle_query=urlencode(chosen) + "&" if chosen else "",
+                   meta_description=b["seo_list_description"].replace("{n}", checked),
+                   page_title=b["page_title"].replace("{n}", checked),
+                   seo_title=b["seo_list_title"].replace("{n}", checked), request_mail=request_mail,
                    cards=cards, chosen=chosen, levels=CATEGORY_LEVELS, groups=BROWSE_GROUPS,
                    benefit_types=BENEFIT_TYPES)
 

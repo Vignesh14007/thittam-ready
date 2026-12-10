@@ -12,7 +12,7 @@
   <div id="entry-points" class="mt-4 grid gap-3 sm:grid-cols-2">
     <a href="/schemes?lang={{ t.html_lang }}" id="browse-link"
        class="flex min-h-12 flex-col justify-center rounded-xl border-2 border-emerald-700 bg-white px-4 py-3 hover:bg-emerald-50">
-      <span class="font-semibold text-emerald-800">{{ t.browse.home_browse }}</span>
+      <span class="font-semibold text-emerald-800">{{ t.browse.home_browse.replace("{n}", checked_count | string) }}</span>
       <span class="text-sm text-slate-700">{{ t.browse.home_browse_hint }}</span></a>
     <a href="#step1" id="check-link"
        class="flex min-h-12 flex-col justify-center rounded-xl bg-emerald-700 px-4 py-3 hover:bg-emerald-800">
