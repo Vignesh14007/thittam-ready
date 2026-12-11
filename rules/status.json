@@ -1,83 +1,86 @@
 {
   "generated_by": "scripts/watch_sources.py (do not edit by hand)",
-  "last_run": "2026-12-10",
+  "last_run": "2026-12-11",
   "sources": {
     "https://tnadw.tn.gov.in/scholarships/girl-child-incentive": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://bcw.tn.gov.in/sub_page/8": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://dte.tn.gov.in/schemes-engineering-students": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnadw.tn.gov.in/scholarships/higher-education-special": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnadw.tn.gov.in/downloads/higher-education-go-19.pdf": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "sha256": "71da59dbabfedf35df77c59f94e0c12f99c1babc60b1967987499bae1c4d8cad"
     },
     "https://tnadw.tn.gov.in/downloads/higher-education-go-17.pdf": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "sha256": "9db192765989d12ee4c72b802fed53a143148693f0ef9e3b56562a24ced8a67b"
     },
     "https://tnsocialwelfare.tn.gov.in/ta/node/6617": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://tnadw.tn.gov.in/scholarships/prematric": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnadw.tn.gov.in/downloads/prematric-guidelines.pdf": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnadw.tn.gov.in/downloads/postmatric-guidelines-2021.pdf": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tntribalwelfare.tn.gov.in/Pages/PostMatric.php": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnadw.tn.gov.in/scholarships/postmatric": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": [
         "+ Full eligibility, required documents and how to apply",
         "+ Fees + academic allowance up to ₹13,500/yr"
@@ -86,89 +89,92 @@
     "https://stationeryprinting.tn.gov.in/extraordinary/2024/230_Ex_II_1_2024.pdf": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     },
     "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://tnsocialwelfare.tn.gov.in/ta/node/6710": {
-      "fail_streak": 0,
+      "fail_streak": 1,
       "changed": false,
       "last_ok": "2026-12-10",
-      "rule_lines_seen": []
+      "rule_lines_seen": [],
+      "error": "timed out"
     },
     "https://dte.tn.gov.in/tamil-pudhalvan": {
       "fail_streak": 0,
       "changed": false,
-      "last_ok": "2026-12-10",
+      "last_ok": "2026-12-11",
       "rule_lines_seen": []
     }
   },
   "schemes": {
     "adw_girls_incentive": {
-      "last_checked": "2026-12-10",
+      "last_checked": "2026-12-11",
       "source_ok": true,
       "changed_since_verified": false,
       "unreachable_days": 0
     },
     "bc_mbc_dnc_postmatric": {
       "last_checked": "2026-12-10",
-      "source_ok": true,
+      "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 0
+      "unreachable_days": 1
     },
     "first_graduate_fee_concession": {
-      "last_checked": "2026-12-10",
+      "last_checked": "2026-12-11",
       "source_ok": true,
       "changed_since_verified": false,
       "unreachable_days": 0
     },
     "higher_education_special_scholarship": {
-      "last_checked": "2026-12-10",
+      "last_checked": "2026-12-11",
       "source_ok": true,
       "changed_since_verified": false,
       "unreachable_days": 0
     },
     "pm_yasasvi_prematric": {
       "last_checked": "2026-12-10",
-      "source_ok": true,
+      "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 0
+      "unreachable_days": 1
     },
     "pudhumai_penn": {
       "last_checked": "2026-12-10",
-      "source_ok": true,
+      "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 0
+      "unreachable_days": 1
     },
     "sc_prematric_9_10": {
-      "last_checked": "2026-12-10",
+      "last_checked": "2026-12-11",
       "source_ok": true,
       "changed_since_verified": false,
       "unreachable_days": 0
     },
     "sc_st_postmatric": {
-      "last_checked": "2026-12-10",
+      "last_checked": "2026-12-11",
       "source_ok": true,
       "changed_since_verified": false,
       "unreachable_days": 0
     },
     "tamizh_pudhalvan": {
       "last_checked": "2026-12-10",
-      "source_ok": true,
+      "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 0
+      "unreachable_days": 1
     }
   },
-  "last_written": "2026-12-10"
+  "last_written": "2026-12-11"
 }
