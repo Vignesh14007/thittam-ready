@@ -9,7 +9,7 @@
       "rule_lines_seen": []
     },
     "https://bcw.tn.gov.in/sub_page/8": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
@@ -40,18 +40,18 @@
       "sha256": "9db192765989d12ee4c72b802fed53a143148693f0ef9e3b56562a24ced8a67b"
     },
     "https://tnsocialwelfare.tn.gov.in/ta/node/6617": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
-      "error": "timed out"
+      "error": "https://tnsocialwelfare.tn.gov.in/ta/node/6617: could not connect ([Errno 111] Connection refused)"
     },
     "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
-      "error": "timed out"
+      "error": "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/pudhumai-penn: could not connect ([Errno 111] Connection refused)"
     },
     "https://tnadw.tn.gov.in/scholarships/prematric": {
       "fail_streak": 0,
@@ -93,25 +93,25 @@
       "rule_lines_seen": []
     },
     "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
-      "error": "timed out"
+      "error": "https://tnsocialwelfare.tn.gov.in/en/specilisationswoman-welfare/tamil-pudhalvan: could not connect ([Errno 111] Connection refused)"
     },
     "https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
       "error": "timed out"
     },
     "https://tnsocialwelfare.tn.gov.in/ta/node/6710": {
-      "fail_streak": 7,
+      "fail_streak": 8,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
-      "error": "timed out"
+      "error": "https://tnsocialwelfare.tn.gov.in/ta/node/6710: could not connect ([Errno 111] Connection refused)"
     },
     "https://dte.tn.gov.in/tamil-pudhalvan": {
       "fail_streak": 0,
@@ -131,7 +131,7 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 7
+      "unreachable_days": 8
     },
     "first_graduate_fee_concession": {
       "last_checked": "2026-12-17",
@@ -149,13 +149,13 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 7
+      "unreachable_days": 8
     },
     "pudhumai_penn": {
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 7
+      "unreachable_days": 8
     },
     "sc_prematric_9_10": {
       "last_checked": "2026-12-17",
@@ -173,7 +173,7 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 7
+      "unreachable_days": 8
     }
   },
   "last_written": "2026-12-17"
