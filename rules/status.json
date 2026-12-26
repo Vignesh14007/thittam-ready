@@ -9,7 +9,7 @@
       "rule_lines_seen": []
     },
     "https://bcw.tn.gov.in/sub_page/8": {
-      "fail_streak": 16,
+      "fail_streak": 17,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
@@ -97,7 +97,7 @@
       "rule_lines_seen": []
     },
     "https://cms.tn.gov.in/cms_migrated/document/docfiles/swwe_e_pn_2026_27.pdf": {
-      "fail_streak": 16,
+      "fail_streak": 17,
       "changed": false,
       "last_ok": "2026-12-10",
       "rule_lines_seen": [],
@@ -127,7 +127,7 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 16
+      "unreachable_days": 17
     },
     "first_graduate_fee_concession": {
       "last_checked": "2026-12-26",
@@ -145,7 +145,7 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 16
+      "unreachable_days": 17
     },
     "pudhumai_penn": {
       "last_checked": "2026-12-26",
@@ -169,7 +169,7 @@
       "last_checked": "2026-12-10",
       "source_ok": false,
       "changed_since_verified": false,
-      "unreachable_days": 16
+      "unreachable_days": 17
     }
   },
   "last_written": "2026-12-26"
